@@ -146,13 +146,15 @@ def moment(cue: "Cue", start: float, length: float, text: str, said: tuple[float
     and says `text` from `said`'s first to its second second (into the scene).
 
     Raises:
-        ValueError: the cue lands on a word the scene doesn't say.
+        ValueError: the cue lands on a word the scene doesn't say, or before the scene starts.
     """
     if cue.at == "cut":
         return start
     if cue.at == "end":
         return start + length
     if isinstance(cue.at, float | int):
+        if cue.at < 0:  # (check-script says so too, but a script can be brought in with its errors)
+            raise ValueError(f"the sound {cue.sound!r} lands {cue.at:g} s in: seconds into the scene are 0 or more")
         return start + float(cue.at)
     found = word_time(text, cue.at, start + said[0], start + said[1])
     if found is None:

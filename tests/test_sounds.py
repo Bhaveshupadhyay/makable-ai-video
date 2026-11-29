@@ -96,6 +96,8 @@ def test_a_sound_lands_its_loudest_moment_on_its_cue(tmp_path: Path) -> None:
     assert (under.start, under.length, under.volume, none) == (10.0, 3.0, -6.0, None)
     with pytest.raises(ValueError, match="doesn't say"):
         place(Cue(sound="boom", at="four"), boom, take, 10.0, 3.0, "one two three", said)
+    with pytest.raises(ValueError, match="0 or more"):  # it would play in the scene before
+        place(Cue(sound="boom", at=-1.0), boom, take, 10.0, 3.0, "one two three", said)
 
 
 def test_a_sound_can_stop_by_its_scenes_end(tmp_path: Path) -> None:
