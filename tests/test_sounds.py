@@ -69,6 +69,7 @@ def test_only_whole_words_are_found() -> None:
     assert word_time("the hero spoke", "he", 0.0, 1.0) is None  # not inside "the"
     assert word_time("और बालक जी उठा। वही", "जी उठा", 0.0, 1.0) == pytest.approx(8 / 19)  # words in a row, then a ।
     assert word_time('"आज से तुम देखोगे," उसका', "देखोगे", 0.0, 1.0) == pytest.approx(11 / 24)  # quotes, a comma
+    assert word_time('one "two" three', "two", 0.0, 1.0) == pytest.approx(5 / 15)  # where "two" starts, not its quote
     assert word_time("Straße jetzt", "JETZT", 0.0, 1.0) == pytest.approx(7 / 12)  # where it is, not where ß→ss puts it
     nukta, joined = "नज़र", "नज़र"  # नज़र: ज + ़, and the one letter ज़
     assert nukta != joined and word_time(f"एक {nukta} पड़ी", joined, 0.0, 1.0) == pytest.approx(3 / 12)

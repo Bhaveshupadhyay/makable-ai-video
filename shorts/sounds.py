@@ -131,8 +131,8 @@ def word_time(text: str, word: str, begin: float, end: float) -> float | None:
     said = " ".join(without(text).split())
     words, at = [], 0  # each word as it's compared, and where it starts in `said`
     for token in said.split(" "):
-        if spoken(token):
-            words.append((spoken(token), at))
+        if spoken(token):  # (where the word itself starts: after a quote or a bracket before it)
+            words.append((spoken(token), at + len(token) - len(token.lstrip(PUNCTUATION))))
         at += len(token) + 1
     wanted = [spoken(token) for token in without(word).split() if spoken(token)]
     for first in range(len(words) - len(wanted) + 1) if wanted else ():
