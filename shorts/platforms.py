@@ -1,7 +1,7 @@
 """Where your videos are posted, YouTube and Instagram: connecting your accounts, once, and their APIs, for the
-numbers on what you've posted (`shorts.insights`).
+numbers on what you've posted (`shorts.insights`), and for uploading a video to YouTube, scheduled or not.
 
-    youtube     YouTube's Analytics and Data APIs, through an OAuth client of your own: a Desktop app's, made in
+    youtube     YouTube's Analytics and Data APIs, and uploads, through an OAuth client of your own: a Desktop app's, made in
                 Google Cloud's console (YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET). `python -m shorts connect
                 youtube` opens Google's consent page in the browser, and keeps the refresh token it gives in
                 SHORTS_HOME (accounts/youtube.json): it's all the commands after need. Where none is kept (GitHub
@@ -20,12 +20,15 @@ import hashlib
 import http.server
 import itertools
 import os
+import random
 import re
 import secrets
 import time
+import unicodedata
 import webbrowser
-from collections.abc import Callable, Iterator
-from datetime import UTC, datetime, timedelta
+from collections.abc import Callable, Iterable, Iterator
+from datetime import UTC, datetime, timedelta, tzinfo
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -42,8 +45,15 @@ GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
 YOUTUBE_SCOPES = (
     "https://www.googleapis.com/auth/yt-analytics.readonly",  # the numbers
     "https://www.googleapis.com/auth/youtube.readonly",  # the videos themselves: the Analytics API wants it too
+    "https://www.googleapis.com/auth/youtube.upload",  # posting a video (`upload`)
 )
 YOUTUBE_DATA = "https://www.googleapis.com/youtube/v3"
+YOUTUBE_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos"
+UPLOAD_TRIES = 6  # an upload cut off part way goes on from where it stopped, this many times in all
+UPLOAD_WAIT = 32.0  # the longest wait, in seconds, before going on: 1, 2, 4, ... (or what Retry-After says), up to it
+AGAIN = (429, 500, 502, 503, 504)  # the answers that mean "try again", as YouTube's resumable upload guide says
+SCHEDULE_AHEAD = timedelta(minutes=15)  # how far ahead a scheduled time must be, or it's the next day's
+PEOPLE_AND_BLOGS = "22"  # YouTube's category for a video that names none
 YOUTUBE_ANALYTICS = "https://youtubeanalytics.googleapis.com/v2/reports"
 CONSENT_WAIT = 300  # seconds to wait for Google's consent page to answer
 
@@ -81,12 +91,15 @@ def answer(platform: str, response: httpx.Response) -> dict[str, Any]:
     return response.json()
 
 
-def ask(client: httpx.Client, platform: str, method: str, url: str, **options: Any) -> dict[str, Any]:
+def send(client: httpx.Client, platform: str, method: str, url: str, **options: Any) -> httpx.Response:
     try:
-        response = client.request(method, url, **options)
+        return client.request(method, url, **options)
     except httpx.TransportError as error:  # its message can have the address in it, and the token with it
         raise PlatformError(f"couldn't reach {platform} ({type(error).__name__})") from None
-    return answer(platform, response)
+
+
+def ask(client: httpx.Client, platform: str, method: str, url: str, **options: Any) -> dict[str, Any]:
+    return answer(platform, send(client, platform, method, url, **options))
 
 
 # YouTube
@@ -214,6 +227,7 @@ class YouTube:
     def __init__(self, token: str, *, client: httpx.Client | None = None) -> None:
         self.http = client or httpx.Client(timeout=60)
         self.http.headers["Authorization"] = f"Bearer {token}"
+        self.sleep: Callable[[float], Any] = time.sleep  # between an upload's tries (a test's doesn't wait)
 
     @classmethod
     def connected(cls, *, client: httpx.Client | None = None) -> "YouTube":
@@ -272,6 +286,173 @@ class YouTube:
         table = ask(self.http, "YouTube", "GET", YOUTUBE_ANALYTICS, params={"ids": "channel==MINE", **params})
         names = [column["name"] for column in table.get("columnHeaders", [])]
         return [dict(zip(names, row, strict=True)) for row in table.get("rows", [])]
+
+    def upload(
+        self,
+        video: Path,
+        *,
+        title: str,
+        description: str = "",
+        tags: Iterable[str] = (),
+        publish_at: datetime | None = None,
+        privacy: str = "private",
+        category: str = PEOPLE_AND_BLOGS,
+        synthetic: bool = True,
+        language: str | None = None,
+    ) -> dict[str, Any]:
+        """Uploads a video to your channel (YouTube's resumable upload), and returns it as YouTube has it.
+
+        With `publish_at` it's private until then, and YouTube makes it public itself at that time. Without, it's
+        `privacy` (private, unlisted or public) from the start. It's never made for kids, and `synthetic` says it
+        has realistic AI-made pictures or sound in it (YouTube's altered or synthetic content label).
+
+        A cut-off upload, or an answer that means try again (429, 5xx), goes on from what YouTube has, after a
+        wait that doubles each time (or what its Retry-After says), up to UPLOAD_TRIES tries in all.
+        """
+        if publish_at and publish_at.tzinfo is None:
+            raise ValueError("a time to publish needs its time zone")
+        if not title.strip() or len(title) > 100 or "<" in title or ">" in title:
+            raise ValueError(f"YouTube takes a title of 1 to 100 characters, with no < or >: {title!r}")
+        if len(description.encode()) > 5000 or "<" in description or ">" in description:
+            raise ValueError("YouTube takes a description of at most 5,000 bytes, with no < or >")
+        if privacy not in ("private", "unlisted", "public"):
+            raise ValueError(f"privacy is private, unlisted or public, not {privacy!r}")
+        status: dict[str, Any] = {
+            "privacyStatus": "private" if publish_at else privacy,
+            "selfDeclaredMadeForKids": False,
+            "containsSyntheticMedia": synthetic,
+        }
+        if publish_at:
+            status["publishAt"] = publish_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        snippet: dict[str, Any] = {"title": title, "description": description, "categoryId": category}
+        if tags := list(dict.fromkeys(tags)):
+            snippet["tags"] = tags
+        if language:
+            snippet["defaultLanguage"] = snippet["defaultAudioLanguage"] = language
+        size = video.stat().st_size
+        started = send(
+            self.http,
+            "YouTube",
+            "POST",
+            YOUTUBE_UPLOAD,
+            params={"uploadType": "resumable", "part": "snippet,status"},
+            json={"snippet": snippet, "status": status},
+            headers={"X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)},
+        )
+        if started.status_code == 403 and "insufficient" in said(started).lower():
+            raise PlatformError(
+                f"YouTube's sign-in can't upload: it was given before uploads were asked for. Run `{COMMAND} connect "
+                "youtube` again"
+            )
+        if started.is_error:
+            answer("YouTube", started)  # raises, with what it said
+        session = started.headers.get("Location")
+        if not session:
+            raise PlatformError("YouTube didn't say where to upload the video")
+        done, wait = 0, None
+        with video.open("rb") as file:
+            for tried in range(UPLOAD_TRIES):
+                if tried:  # after a cut or a "try again": wait, then ask how much it has
+                    self.sleep(wait if wait is not None else min(2 ** (tried - 1) + random.random(), UPLOAD_WAIT))
+                    had = self.uploaded(session, size)
+                    if isinstance(had, float):  # the question itself was cut off, or answered "try again"
+                        wait = had or None
+                        continue
+                    if isinstance(had, dict):  # it had all of it after all
+                        return had
+                    done = had
+                wait = None
+                file.seek(done)
+                headers = {"Content-Type": "video/mp4"}
+                if done:
+                    headers["Content-Range"] = f"bytes {done}-{size - 1}/{size}"
+                try:
+                    sent = self.http.put(session, content=file.read(), headers=headers, timeout=600)
+                except httpx.TransportError:
+                    continue
+                if sent.status_code in (200, 201):
+                    return sent.json()
+                if sent.status_code in AGAIN:
+                    wait = retry_after(sent)
+                elif sent.is_error:
+                    answer("YouTube", sent)  # it said no: raises
+        raise PlatformError(f"the upload was cut off {UPLOAD_TRIES} times: upload it again")
+
+    def uploaded(self, session: str, size: int) -> int | float | dict[str, Any]:
+        """How many bytes of a resumable upload YouTube has (an int, from 308's Range header), the video (a dict) if
+        it has every byte, or how long to wait before asking again (a float, 0.0 for the usual wait) when the
+        question was cut off or answered "try again". The upload itself being gone (404, 410) raises."""
+        try:
+            status = self.http.put(session, headers={"Content-Range": f"bytes */{size}"})
+        except httpx.TransportError:
+            return 0.0
+        if status.status_code in (200, 201):
+            return status.json()
+        if status.status_code in AGAIN:
+            return retry_after(status) or 0.0
+        if status.status_code != 308:
+            answer("YouTube", status)  # the upload's gone (it expired): raises
+            return 0
+        got = re.fullmatch(r"bytes=0-(\d+)", status.headers.get("Range", ""))
+        return int(got.group(1)) + 1 if got else 0
+
+
+def retry_after(response: httpx.Response) -> float | None:
+    """The seconds an answer's Retry-After header says to wait, up to UPLOAD_WAIT, if it says."""
+    try:
+        return min(max(float(response.headers.get("Retry-After", "")), 0.0), UPLOAD_WAIT)
+    except ValueError:
+        return None
+
+
+def publish_time(at: str, zone: tzinfo | None = None, *, now: datetime | None = None) -> datetime:
+    """When to publish: `at` is a time of day ("20:00", the next one at least 15 minutes from now) or a date and a
+    time ("2026-12-01 20:00"), in `zone` (this machine's time zone by default, with its offset on that date)."""
+    now = (now or datetime.now(UTC)).astimezone(UTC)
+
+    def placed(wall: datetime) -> datetime:
+        """A time on the clock (naive), as an instant: in `zone`, or in this machine's zone on that date (a naive
+        time's astimezone), so a change of summer time between now and then is counted."""
+        return wall.replace(tzinfo=zone) if zone else wall.astimezone()
+
+    def ahead(when: datetime) -> bool:
+        return when.astimezone(UTC) - now >= SCHEDULE_AHEAD  # instants: a clock's subtraction ignores the offsets
+
+    at = at.strip().replace("T", " ")
+    try:
+        if re.fullmatch(r"\d{1,2}:\d{2}", at):
+            hour, minute = (int(part) for part in at.split(":"))
+            day = now.astimezone(zone).replace(tzinfo=None, hour=hour, minute=minute, second=0, microsecond=0)
+            for _ in range(3):  # today, else tomorrow, else (15 minutes before midnight) the day after
+                for fold in (0, 1):  # a time that happens twice (summer time ending): its first that's ahead
+                    if ahead(when := placed(day.replace(fold=fold))):
+                        return when
+                day += timedelta(days=1)
+        when = placed(datetime.strptime(at, "%Y-%m-%d %H:%M"))
+    except ValueError:
+        raise ValueError(f"{at!r} isn't a time (20:00) or a date and a time (2026-12-01 20:00)") from None
+    if not ahead(when):
+        raise ValueError(f"{when:%Y-%m-%d %H:%M} is past, or less than 15 minutes away")
+    return when
+
+
+def in_tag(character: str) -> bool:
+    """Whether a hashtag goes on through this character: a letter, a mark (the vowel signs and viramas of Hindi and
+    other scripts, which \\w leaves out), a digit, or _."""
+    return character == "_" or unicodedata.category(character)[0] in "LMN"
+
+
+def hashtags(*texts: str) -> list[str]:
+    """The hashtags in the texts, without their #, each once: for a video's tags."""
+    found = []
+    for text in texts:
+        for start in (match.end() for match in re.finditer("#", text)):
+            end = start
+            while end < len(text) and in_tag(text[end]):
+                end += 1
+            if end > start:
+                found.append(text[start:end])
+    return list(dict.fromkeys(found))
 
 
 YOUTUBE_ID = re.compile(r"[\w-]{11}")

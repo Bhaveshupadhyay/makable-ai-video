@@ -35,6 +35,9 @@
                                                posted, against your others, and where viewers left it
                                                (RUN/insights/: see shorts/insights.py)
     python -m shorts posts youtube|instagram [--days 90]   your Shorts or Reels, with their numbers
+    python -m shorts upload RUN [--at 20:00 [--timezone Asia/Kolkata] | --privacy public]   final.mp4 to YouTube,
+                                               with metadata.json's title and description, published at that
+                                               time (RUN/posted.json keeps the video's id)
 
 Keys and settings come from the environment, or from a .env file (KEY=value lines) for what the environment doesn't
 set: the one in SHORTS_HOME, or one next to shorts/. Which keys depends on who films you and who speaks the narration
@@ -51,6 +54,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from . import COMMAND
@@ -387,10 +391,13 @@ def show_insights(run: Run, links: dict[str, str | None], days: int) -> None:
     from .stages.assemble import made_timeline
 
     made = json.loads(run.path(METADATA).read_text()) if run.path(METADATA).exists() else {}
+    posted = json.loads(run.path(POSTED).read_text()) if run.path(POSTED).exists() else {}
     for platform, link in links.items():  # a video looked at before is the same post, unless it's given
         kept = run.path(f"insights/{platform}.json")
         if not link and kept.exists():
             links[platform] = json.loads(kept.read_text())["id"]
+        elif not link and posted.get(platform):  # uploaded by `upload`
+            links[platform] = posted[platform]["id"]
     if not any(links.values()) and made.get("title"):  # posted on YouTube with the title its script gave it
         links["youtube"] = find_on_youtube(YouTube.connected(), made["title"])
         if not links["youtube"]:
@@ -409,6 +416,57 @@ def show_insights(run: Run, links: dict[str, str | None], days: int) -> None:
             out.write_text(json.dumps(found, indent=1, ensure_ascii=False) + "\n")
         print(report(found, parts, made.get("seconds")))
         print(f"(all of it in {run.path(f'insights/{platform}.json')})\n")
+
+
+POSTED = "posted.json"  # where a run's video was uploaded: {"youtube": {"id", "link", "publish_at", "privacy"}}
+
+
+def upload(run: Run, at: str | None, timezone: str | None, privacy: str, category: str | None, again: bool) -> None:
+    """Uploads the run's final.mp4 to YouTube, with metadata.json's title, description and hashtags, and keeps the
+    video's id in RUN/posted.json, which `insights` reads. Once only, unless `again`."""
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    from .platforms import PEOPLE_AND_BLOGS, YouTube, hashtags, publish_time
+
+    video, made = run.path(FINAL), run.path(METADATA)
+    if not video.exists() or not made.exists():
+        raise NotReady(f"there's no {FINAL} with its {METADATA} yet: make the video first ({COMMAND} run RUN)")
+    posted = json.loads(run.path(POSTED).read_text()) if run.path(POSTED).exists() else {}
+    if posted.get("youtube") and not again:
+        raise ValueError(f"it's on YouTube already ({posted['youtube']['link']}): --again uploads it once more")
+    try:
+        zone = ZoneInfo(timezone) if timezone else None
+    except ZoneInfoNotFoundError:
+        raise ValueError(f"{timezone!r} isn't a time zone (Asia/Kolkata, Europe/London, ...)") from None
+    when = publish_time(at, zone) if at else None
+    about = json.loads(made.read_text())
+    title, description = about["title"], about.get("description", "")
+    language = run.settings().language
+    found = YouTube.connected().upload(
+        video,
+        title=title,
+        description=description,
+        tags=hashtags(title, description),
+        publish_at=when,
+        privacy=privacy,
+        category=category or PEOPLE_AND_BLOGS,
+        synthetic=about.get("containsSyntheticMedia", True),
+        language=language,
+    )
+    status = found.get("status", {})
+    posted["youtube"] = {
+        "id": found["id"],
+        "link": f"https://youtube.com/shorts/{found['id']}",
+        "privacy": status.get("privacyStatus", "private" if when else privacy),
+        "publish_at": status.get("publishAt") or (when.isoformat() if when else None),
+        "uploaded": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+    with writing(run.path(POSTED)) as out:
+        out.write_text(json.dumps(posted, indent=1) + "\n")
+    shown = posted["youtube"]
+    print(
+        f"Uploaded: {shown['link']} ({shown['privacy']}" + (f", public at {when:%Y-%m-%d %H:%M %Z})" if when else ")")
+    )
 
 
 def show_posts(platform: str, days: int) -> None:
@@ -613,6 +671,16 @@ def main() -> None:
     looking.add_argument("--instagram", metavar="LINK", help="its link on Instagram")
     looking.add_argument("--days", type=int, default=90, help="compare it with your videos posted in these days")
 
+    uploading = commands.add_parser("upload", help="upload the video to YouTube, now or scheduled")
+    uploading.add_argument("run", type=Path)
+    uploading.add_argument("--at", metavar="TIME", help="publish it then: 20:00 (the next one), or 2026-12-01 20:00")
+    uploading.add_argument("--timezone", metavar="ZONE", help="--at's time zone, such as Asia/Kolkata (this machine's)")
+    uploading.add_argument(
+        "--privacy", choices=["private", "unlisted", "public"], default="private", help="without --at (private)"
+    )
+    uploading.add_argument("--category", metavar="ID", help="YouTube's category id (22, People & Blogs)")
+    uploading.add_argument("--again", action="store_true", help="upload it even if it's been uploaded")
+
     posting = commands.add_parser("posts", help="your Shorts or Reels, with their numbers")
     posting.add_argument("platform", choices=platforms)
     posting.add_argument("--days", type=int, default=90, help="those posted in these last days")
@@ -749,6 +817,11 @@ def main() -> None:
             show_frames(run, args.name, args.at, args.every, args.width)
         elif args.command == "drive":
             drive(run, args)
+        elif args.command == "upload":
+            try:
+                upload(run, args.at, args.timezone, args.privacy, args.category, args.again)
+            except RuntimeError as problem:  # YouTube said no
+                sys.exit(f"upload: {problem}")
         elif args.command == "insights":
             try:
                 show_insights(run, {"youtube": args.youtube, "instagram": args.instagram}, args.days)

@@ -175,7 +175,10 @@ makable-shorts connect instagram                  # once, with INSTAGRAM_ACCESS_
 makable-shorts insights RUN --youtube LINK --instagram LINK   # into RUN/insights/: the run remembers the links
 makable-shorts insights RUN                       # again later; or, the first time, it finds the video by its title
 makable-shorts posts youtube                      # your Shorts from the last 90 days, with their numbers
+makable-shorts upload RUN --at 20:00 --timezone Asia/Kolkata   # final.mp4 to YouTube, public at 8 pm
 ```
+
+`upload` posts the run's `final.mp4` with `metadata.json`'s title and description, its hashtags as tags, and YouTube's AI-made content label. With `--at` it stays private until that time, and YouTube publishes it itself; without, `--privacy` says what it is (private by default). The video's id goes in `RUN/posted.json`, where `insights` finds it. Uploads need the `youtube.upload` scope, so a channel connected before uploads were added has to `connect youtube` again. A cut-off upload goes on from where it stopped, after a wait. (Since 2 November 2026, YouTube no longer keeps uploads from an API project it hasn't audited private: they come out as asked.)
 
 **Connecting YouTube** takes an OAuth client of your own: Google doesn't let the numbers be read without one.
 
@@ -184,7 +187,7 @@ makable-shorts posts youtube                      # your Shorts from the last 90
 3. Under **Clients**, create one of type **Desktop app**. Put its ID and secret in the `.env` as `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET`.
 4. Run `makable-shorts connect youtube`, and pick the account the channel is on. It keeps a refresh token in `SHORTS_HOME/accounts/youtube.json`, readable by you alone. For GitHub Actions, set `YOUTUBE_REFRESH_TOKEN` instead.
 
-It asks only to read: `yt-analytics.readonly` and `youtube.readonly`.
+It asks to read your channel's numbers and videos (`yt-analytics.readonly` and `youtube.readonly`), and to upload videos (`youtube.upload`), for `upload`. That last permission also lets an app set an existing video's thumbnail: makable-shorts only ever uploads new videos, and never changes or deletes what's already on the channel.
 
 **Connecting Instagram** works for a professional account (Business or Creator: Instagram's settings, Account type and tools).
 
