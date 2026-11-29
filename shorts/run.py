@@ -271,8 +271,10 @@ class Run:
         if file.exists():
             return Settings.model_validate_json(file.read_text())
         yours: dict[str, Any] = {kind: str(path) for kind, path in mine().items()}
-        if library := sound_library():
-            yours["sounds"] = str(library)
+        if (
+            library := sound_library()
+        ):  # where it is, whatever folder the run is made from (SHORTS_HOME may be relative)
+            yours["sounds"] = str(library.resolve())
         choices = chosen()
         if "filmer" in choices:  # no one: no avatar, but cards
             filmed = "card" if choices["filmer"] == "none" else choices["filmer"]

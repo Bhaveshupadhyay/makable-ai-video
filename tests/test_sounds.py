@@ -53,15 +53,25 @@ def test_a_library_has_the_takes_that_are_ok(tmp_path: Path) -> None:
 def test_a_folder_that_isnt_a_library(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         Library.load(tmp_path)
-    (tmp_path / "sounds.json").write_text('{"sounds": [{"name": "x"}]}')
-    with pytest.raises(ValueError, match="isn't a sound library"):
-        Library.load(tmp_path)
+    for wrong in ('{"sounds": [{"name": "x"}]}', '{"sounds": [{"name": "x", "takes": [null]}]}'):
+        (tmp_path / "sounds.json").write_text(wrong)
+        with pytest.raises(ValueError, match="isn't a sound library"):
+            Library.load(tmp_path)
 
 
 def test_a_word_is_said_in_proportion_to_the_letters_before_it() -> None:
     assert word_time("one two three four", "three", 1.0, 3.0) == pytest.approx(1.0 + 2.0 * 8 / 18)
     assert word_time("[sigh] उसने क्रोध से देखा", "क्रोध", 0.0, 1.0) == pytest.approx(5 / 18)  # tags aren't said
     assert word_time("one two", "four", 0.0, 1.0) is None
+
+
+def test_only_whole_words_are_found() -> None:
+    assert word_time("the hero spoke", "he", 0.0, 1.0) is None  # not inside "the"
+    assert word_time("और बालक जी उठा। वही", "जी उठा", 0.0, 1.0) == pytest.approx(8 / 19)  # words in a row, then a ।
+    assert word_time('"आज से तुम देखोगे," उसका', "देखोगे", 0.0, 1.0) == pytest.approx(11 / 24)  # quotes, a comma
+    assert word_time("Straße jetzt", "JETZT", 0.0, 1.0) == pytest.approx(7 / 12)  # where it is, not where ß→ss puts it
+    nukta, joined = "नज़र", "नज़र"  # नज़र: ज + ़, and the one letter ज़
+    assert nukta != joined and word_time(f"एक {nukta} पड़ी", joined, 0.0, 1.0) == pytest.approx(3 / 12)
 
 
 def test_a_sound_lands_its_loudest_moment_on_its_cue(tmp_path: Path) -> None:
@@ -107,12 +117,14 @@ def test_check_script_finds_what_the_sounds_get_wrong(tmp_path: Path) -> None:
     found = Library.load(library(tmp_path / "sounds"))
     script = scripted(
         [Cue(sound="bom"), Cue(sound="boom", at="eleven"), Cue(sound="boom", at=30.0), Cue(sound="fire")],
-        [Cue(sound="boom", under=True), Cue(sound="boom", hush=1.0)],
+        [Cue(sound="boom", under=True), Cue(sound="boom", hush=1.0), Cue(sound="boom", at=-1.0)],
     )
     errors, warnings = check(script, {}, sounds=found, music=False)
     assert any("'bom' isn't in the sound library (did you mean boom" in error for error in errors)
     assert any("lands on 'eleven', which scene 1 doesn't say" in error for error in errors)
-    assert any("lands 30 s in, outside the scene" in error for error in errors)
+    assert any("lands -1 s in: seconds into the scene are 0 or more" in error for error in errors)
+    # (how long a scene is depends on its narration, which check-script can only estimate: a warning, then)
+    assert any("lands 30 s in, past the scene's end as near as it can be told" in warning for warning in warnings)
     assert any("Scene 1 has 4 sounds" in warning for warning in warnings)
     assert any("'fire' is a background sound" in warning for warning in warnings)
     assert any("'boom' plays once, not as a background" in warning for warning in warnings)

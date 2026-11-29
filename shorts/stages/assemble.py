@@ -18,6 +18,7 @@ metadata.json keeps where each part is in the video (`timeline`), to see where v
 import contextlib
 import io
 import json
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -123,7 +124,8 @@ class Assemble(Stage):
                 for cue in scene.sounds:
                     if (found := library.find(cue.sound)) is None:
                         raise NotReady(f"the sound library has no {cue.sound!r} (check-script lists what it has)")
-                    files[f"the sound {found[1].file.stem!r}"] = found[1].file
+                    # (by its path in the library: two takes of one name in two folders are two sounds)
+                    files[f"the sound {os.path.relpath(found[1].file, library.folder)!r}"] = found[1].file
         return files
 
     def plan(self, run: Run) -> dict[str, str]:
@@ -290,6 +292,11 @@ class Assemble(Stage):
                     )  # fmt: skip
                 except ValueError as problem:
                     raise NotReady(f"scene {index + 1}: {problem}") from None
+                if not cue.under and isinstance(cue.at, float | int) and cue.at > part.length:
+                    # (check-script can only guess how long the scene is: now it's known)
+                    print(
+                        f"Warning: scene {index + 1}'s {cue.sound} lands {cue.at:g} s in, past its end ({part.length:.2f} s)"
+                    )
                 placed.append(one)
                 hushes += [hush] if hush else []
                 landing = "under it" if cue.under else f"at {one.start + take.hit_at - one.skip:.2f} s"

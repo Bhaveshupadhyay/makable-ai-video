@@ -27,6 +27,7 @@ loudest moment, background sounds to -20 LUFS over their length, all under -1 dB
 """
 
 import json
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
 
 LIBRARY = "sounds.json"
 MOMENTS = ("cut", "end")  # a cue's `at` that isn't a word: the scene's start, or its end
+PUNCTUATION = "\"'“”‘’«»()[]{},.;:!?…।॥-–—"  # around a word, and not part of it
 
 
 @dataclass(frozen=True)
@@ -94,7 +96,7 @@ class Library:
                         entry["name"], entry.get("kind", ""), bool(entry.get("loop", False)),
                         float(entry.get("volume", 0.0)), entry.get("use", ""), takes,
                     )  # fmt: skip
-        except (KeyError, TypeError, ValueError) as problem:
+        except (AttributeError, KeyError, TypeError, ValueError) as problem:  # (a take that's null, say)
             raise ValueError(f"{listing} isn't a sound library's list ({problem!r}): see shorts/sounds.py") from None
         return cls(folder, sounds)
 
@@ -116,14 +118,27 @@ class Library:
         return found
 
 
+def spoken(word: str) -> str:
+    """A word as it's compared: without the punctuation around it, in one Unicode form (a nukta joined or not), and
+    in either case."""
+    return unicodedata.normalize("NFC", word.strip(PUNCTUATION)).casefold()
+
+
 def word_time(text: str, word: str, begin: float, end: float) -> float | None:
-    """When `word` (or words) is said in `text`, which is said from `begin` to `end` seconds: in proportion to the
-    letters before it, as the captions are timed. None if the text doesn't say it."""
+    """When `word` (or words: a whole word, or words one after another) is said in `text`, which is said from `begin`
+    to `end` seconds: in proportion to the letters before it, as the captions are timed. None if the text doesn't say
+    it. Words are told apart by the spaces between them, so a word in Devanagari, with its vowel signs, is one."""
     said = " ".join(without(text).split())
-    at = said.casefold().find(" ".join(without(word).split()).casefold())
-    if at < 0 or not word.strip():
-        return None
-    return begin + (end - begin) * at / max(len(said), 1)
+    words, at = [], 0  # each word as it's compared, and where it starts in `said`
+    for token in said.split(" "):
+        if spoken(token):
+            words.append((spoken(token), at))
+        at += len(token) + 1
+    wanted = [spoken(token) for token in without(word).split() if spoken(token)]
+    for first in range(len(words) - len(wanted) + 1) if wanted else ():
+        if [found for found, _ in words[first : first + len(wanted)]] == wanted:
+            return begin + (end - begin) * words[first][1] / max(len(said), 1)
+    return None
 
 
 def moment(cue: "Cue", start: float, length: float, text: str, said: tuple[float, float]) -> float:

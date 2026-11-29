@@ -15,8 +15,9 @@
     accounts/<name>.json your YouTube channel and Instagram account, connected for the numbers on what you've
                          posted (`python -m shorts connect`, `shorts.platforms`): readable by you alone
 
-A new run takes a copy of your photo, music and voice from here, your sound library, and your choices, unless it's
-given others (`shorts.run`).
+A new run takes a copy of your photo, music and voice from here, and your choices, unless it's given others
+(`shorts.run`). It names your sound library, which stays where it is: a copy of the run folder alone doesn't have its
+sounds.
 
 And in the project it's run in, the product's own repo (the top of the git repo it's run in, or else the working
 directory), under .makable-shorts/:

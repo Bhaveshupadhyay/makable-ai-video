@@ -342,8 +342,14 @@ def check_sounds(
                 errors.append(f"{where} lands on {cue.at!r}, which scene {number} doesn't say: quote its words")
             elif silent:
                 warnings.append(f"{where} lands on a word, but the video has no voice: it lands as the words are read")
-        elif isinstance(cue.at, float | int) and not 0 <= cue.at <= on_screen(scene, silent) + 0.5:
-            errors.append(f"{where} lands {cue.at:g} s in, outside the scene (about {on_screen(scene, silent):.1f} s)")
+        elif isinstance(cue.at, float | int) and cue.at < 0:
+            errors.append(f"{where} lands {cue.at:g} s in: seconds into the scene are 0 or more")
+        elif isinstance(cue.at, float | int) and cue.at > on_screen(scene, silent) + 0.5:
+            # (the scene lasts as long as its narration, which isn't known here: this is near enough)
+            warnings.append(
+                f"{where} lands {cue.at:g} s in, past the scene's end as near as it can be told (about "
+                f"{on_screen(scene, silent):.1f} s): it may play in the next scene"
+            )
         if cue.hush and not music:
             warnings.append(f"{where} hushes the music, but the video has none (new RUN --music FILE)")
     once = sum(1 for _, _, cue in cues if not cue.under)
