@@ -175,7 +175,10 @@ makable-shorts connect instagram                  # once, with INSTAGRAM_ACCESS_
 makable-shorts insights RUN --youtube LINK --instagram LINK   # into RUN/insights/: the run remembers the links
 makable-shorts insights RUN                       # again later; or, the first time, it finds the video by its title
 makable-shorts posts youtube                      # your Shorts from the last 90 days, with their numbers
+makable-shorts upload RUN --at 20:00 --timezone Asia/Kolkata   # final.mp4 to YouTube, public at 8 pm
 ```
+
+`upload` posts the run's `final.mp4` with `metadata.json`'s title and description, its hashtags as tags, and YouTube's AI-made content label. With `--at` it stays private until that time, and YouTube publishes it itself; without, `--privacy` says what it is (private by default). The video's id goes in `RUN/posted.json`, where `insights` finds it. Uploads need the `youtube.upload` scope, so a channel connected before uploads were added has to `connect youtube` again. And YouTube keeps every video uploaded from an API project it hasn't audited private, whatever it was asked: until your project passes YouTube's API audit, publish each one by hand in YouTube Studio.
 
 **Connecting YouTube** takes an OAuth client of your own: Google doesn't let the numbers be read without one.
 
