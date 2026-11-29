@@ -126,6 +126,8 @@ def test_a_time_of_day_is_the_next_one_far_enough_ahead() -> None:
     late = datetime(2026, 12, 1, 14, 20, tzinfo=UTC)  # 19:50 in Kolkata: too close, so tomorrow's
     assert publish_time("20:00", KOLKATA, now=late) == datetime(2026, 12, 2, 20, 0, tzinfo=KOLKATA)
     assert publish_time("2026-12-05 20:00", KOLKATA, now=morning).day == 5
+    almost_midnight = datetime(2026, 12, 1, 23, 50, tzinfo=UTC)  # tomorrow's 00:00 is only 10 minutes away
+    assert publish_time("00:00", UTC, now=almost_midnight) == datetime(2026, 12, 3, 0, 0, tzinfo=UTC)
     with pytest.raises(ValueError, match="past"):
         publish_time("2026-11-30 20:00", KOLKATA, now=morning)
     with pytest.raises(ValueError, match="isn't a time"):
@@ -142,6 +144,9 @@ def test_a_time_is_counted_across_a_change_of_summer_time() -> None:
     # 2027-11-07 01:45 happens twice in New York: the first (05:45Z) is already 30 minutes past at 06:15Z
     with pytest.raises(ValueError, match="past"):
         publish_time("2027-11-07 01:45", new_york, now=datetime(2027, 11, 7, 6, 15, tzinfo=UTC))
+    # A time of day that happens twice: its second time, still ahead, rather than tomorrow's
+    when = publish_time("01:45", new_york, now=datetime(2027, 11, 7, 6, 15, tzinfo=UTC))
+    assert when.astimezone(UTC) == datetime(2027, 11, 7, 6, 45, tzinfo=UTC)
     # The day before summer time starts, tomorrow's 20:00 is at the summer offset
     when = publish_time("2027-03-14 20:00", new_york, now=datetime(2027, 3, 13, 12, 0, tzinfo=UTC))
     assert when.astimezone(UTC) == datetime(2027, 3, 15, 0, 0, tzinfo=UTC)

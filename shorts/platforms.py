@@ -422,9 +422,12 @@ def publish_time(at: str, zone: tzinfo | None = None, *, now: datetime | None = 
     try:
         if re.fullmatch(r"\d{1,2}:\d{2}", at):
             hour, minute = (int(part) for part in at.split(":"))
-            today = now.astimezone(zone).replace(tzinfo=None, hour=hour, minute=minute, second=0, microsecond=0)
-            when = placed(today)
-            return when if ahead(when) else placed(today + timedelta(days=1))
+            day = now.astimezone(zone).replace(tzinfo=None, hour=hour, minute=minute, second=0, microsecond=0)
+            for _ in range(3):  # today, else tomorrow, else (15 minutes before midnight) the day after
+                for fold in (0, 1):  # a time that happens twice (summer time ending): its first that's ahead
+                    if ahead(when := placed(day.replace(fold=fold))):
+                        return when
+                day += timedelta(days=1)
         when = placed(datetime.strptime(at, "%Y-%m-%d %H:%M"))
     except ValueError:
         raise ValueError(f"{at!r} isn't a time (20:00) or a date and a time (2026-12-01 20:00)") from None

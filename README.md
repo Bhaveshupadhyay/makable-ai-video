@@ -187,7 +187,7 @@ makable-shorts upload RUN --at 20:00 --timezone Asia/Kolkata   # final.mp4 to Yo
 3. Under **Clients**, create one of type **Desktop app**. Put its ID and secret in the `.env` as `YOUTUBE_CLIENT_ID` and `YOUTUBE_CLIENT_SECRET`.
 4. Run `makable-shorts connect youtube`, and pick the account the channel is on. It keeps a refresh token in `SHORTS_HOME/accounts/youtube.json`, readable by you alone. For GitHub Actions, set `YOUTUBE_REFRESH_TOKEN` instead.
 
-It asks to read your channel's numbers and videos (`yt-analytics.readonly` and `youtube.readonly`), and to upload videos (`youtube.upload`), for `upload`. It can't change or delete what's already on the channel.
+It asks to read your channel's numbers and videos (`yt-analytics.readonly` and `youtube.readonly`), and to upload videos (`youtube.upload`), for `upload`. That last permission also lets an app set an existing video's thumbnail: makable-shorts only ever uploads new videos, and never changes or deletes what's already on the channel.
 
 **Connecting Instagram** works for a professional account (Business or Creator: Instagram's settings, Account type and tools).
 
