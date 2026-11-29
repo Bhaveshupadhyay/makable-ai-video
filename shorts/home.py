@@ -5,6 +5,8 @@
     me/voice.wav         a sample of you talking; me/subscribe.mp4, a green-screen subscribe animation shown over
                          the last scene (`python -m shorts me` keeps them)
     me/characters/<name>.png   a mascot's character sheet, for every animated Short it's in (`me --character`)
+    sounds/              your sound effects: their files, and sounds.json saying what each is (`shorts.sounds`),
+                         for scenes to play (each run's `sounds`)
     choices.json         who films you (Gemini Omni, HeyGen, clips you bring in, or no one: a video without an
                          avatar) and who speaks the narration (ElevenLabs, your own voice API on Modal, Kokoro on
                          this machine, or no one: a video without a voice): `python -m shorts me --filmer --narrator`
@@ -13,8 +15,8 @@
     accounts/<name>.json your YouTube channel and Instagram account, connected for the numbers on what you've
                          posted (`python -m shorts connect`, `shorts.platforms`): readable by you alone
 
-A new run takes a copy of your photo, music and voice from here, and your choices, unless it's given others
-(`shorts.run`).
+A new run takes a copy of your photo, music and voice from here, your sound library, and your choices, unless it's
+given others (`shorts.run`).
 
 And in the project it's run in, the product's own repo (the top of the git repo it's run in, or else the working
 directory), under .makable-shorts/:
@@ -66,6 +68,12 @@ def mine() -> dict[str, Path]:
     folder = home() / "me"
     found = {kind: sorted(folder.glob(f"{kind}.*")) for kind in MINE}
     return {kind: files[0] for kind, files in found.items() if files}
+
+
+def sound_library() -> Path | None:
+    """Your sound library's folder, if you keep one (sounds/, with its sounds.json)."""
+    folder = home() / "sounds"
+    return folder if (folder / "sounds.json").is_file() else None
 
 
 def keep(kind: str, file: Path | None) -> Path | None:

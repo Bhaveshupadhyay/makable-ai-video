@@ -8,8 +8,10 @@ card with the outro line. With captions off, the card shows the line itself, in 
 (narrator "none") shows the line on the card, plays each scene's stretch at its own speed, or slower if its words take
 longer to read, while the captions say them, and holds each card for as long as it takes to read.
 
-A scene without a stretch plays its recording on from where the scene before on it stopped. Needs only ffmpeg, and
-Pillow for the captions and the cards.
+A scene without a stretch plays its recording on from where the scene before on it stopped. A scene's sound effects
+(its `sounds`) come from run.json's sound library (`shorts.sounds`): each lands its loudest moment on its cue's, or
+plays under the whole scene, and the music drops out before one that hushes it. Needs only ffmpeg, and Pillow for the
+captions and the cards.
 metadata.json keeps where each part is in the video (`timeline`), to see where viewers left it once it's posted.
 """
 
@@ -22,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from ..cards import LOOK
-from ..compose import CAPTION_PLACES, COLOURS, FONT_CACHE, GAP, TAIL, Part, compose, even, whole_frames
+from ..compose import CAPTION_PLACES, COLOURS, FONT_CACHE, GAP, TAIL, Part, Placed, compose, even, whole_frames
 from ..media import duration, speech_span, still
 from ..run import (
     CARD_NARRATION,
@@ -42,11 +44,40 @@ from ..run import (
     writing,
 )
 from ..script import WORDS_PER_SECOND, Script, on_screen, words
+from ..sounds import LIBRARY, Library, place
 from ..tags import found, without
 from .base import NotReady, Stage, read_script
 
 FILMED = ("omni", "heygen", "import")  # an intro or outro that's a clip of you
 CARD_SHORTEST = 2.0  # seconds a card is on screen, at least, in a video without a voice
+
+
+def made_from(script: Script) -> dict[str, Any]:
+    """The script, as the video's fingerprint has it: a scene without sound effects as it was before scenes could have
+    them, so a video made then isn't made again."""
+    dumped = script.model_dump()
+    for scene in dumped["scenes"]:
+        if not scene["sounds"]:
+            del scene["sounds"]
+    return dumped
+
+
+def sound_library(run: Run, settings: Settings, script: Script) -> Library | None:
+    """The sound library the scenes' sound effects come from (run.json's `sounds`): None if it has none, or they
+    have none.
+
+    Raises:
+        NotReady: run.json names a library that isn't there, or isn't one.
+    """
+    if not settings.sounds or not any(scene.sounds for scene in script.scenes):
+        return None
+    folder = run.resolve(settings.sounds)
+    try:
+        return Library.load(folder)
+    except FileNotFoundError:
+        raise NotReady(f"there's no sound library in {folder} (its {LIBRARY}): see shorts/sounds.py") from None
+    except ValueError as problem:
+        raise NotReady(str(problem)) from None
 
 
 def heard(path: str) -> str:
@@ -86,6 +117,13 @@ class Assemble(Stage):
             files["the music"] = run.resolve(settings.music)
         if settings.subscribe:
             files["the subscribe animation"] = run.resolve(settings.subscribe)
+        if (library := sound_library(run, settings, script)) is not None:
+            files["the sound library"] = library.folder / LIBRARY  # its levels and peaks, as well as its files
+            for scene in script.scenes:
+                for cue in scene.sounds:
+                    if (found := library.find(cue.sound)) is None:
+                        raise NotReady(f"the sound library has no {cue.sound!r} (check-script lists what it has)")
+                    files[f"the sound {found[1].file.stem!r}"] = found[1].file
         return files
 
     def plan(self, run: Run) -> dict[str, str]:
@@ -119,8 +157,10 @@ class Assemble(Stage):
         tagged += tuple(sorted(self.effects(run, settings).items()))
         # (and the music's volumes, when there's music)
         tagged += (("music", settings.music_volume, settings.music_ending_volume),) if settings.music else ()
+        # (and how loud the sound effects are, when there are any)
+        tagged += (("sounds", settings.sounds_volume),) if "the sound library" in files else ()
         source = fingerprint(
-            script.model_dump(), hashes, settings.size, settings.captions, GAP, TAIL, COLOURS, *kind, *tagged
+            made_from(script), hashes, settings.size, settings.captions, GAP, TAIL, COLOURS, *kind, *tagged
         )
         return {FINAL: source, METADATA: source}
 
@@ -222,6 +262,40 @@ class Assemble(Stage):
             parts.append(Part(outro, whole_frames(duration(outro)), outro, outro_line, speech_span(outro)))
         return parts
 
+    @staticmethod
+    def sound_effects(
+        run: Run, settings: Settings, script: Script, parts: list[Part]
+    ) -> tuple[list[Placed], list[tuple[float, float]]]:
+        """The scenes' sound effects, placed in the video made of `parts` (`sounds.place`), and when the music drops
+        out for them (from, to: seconds)."""
+        library = sound_library(run, settings, script)
+        if library is None:
+            if any(scene.sounds for scene in script.scenes):
+                print("The scenes' sound effects are left out: run.json has no sound library (new RUN --sounds)")
+            return [], []
+        first = len(parts) - len(script.scenes) - (1 if settings.outro == "card" or settings.outro in FILMED else 0)
+        placed, hushes = [], []
+        for index, scene in enumerate(script.scenes):
+            part = parts[first + index]
+            start = sum(earlier.length for earlier in parts[: first + index])
+            for cue in scene.sounds:
+                sound, take = library.find(cue.sound) or (None, None)
+                if sound is None or take is None:
+                    raise NotReady(f"the sound library has no {cue.sound!r} (check-script lists what it has)")
+                try:
+                    # (a word is found in what's said, not in the captions, which may be in other letters)
+                    one, hush = place(
+                        cue, sound, take, start, part.length, scene.text, part.said or (0.0, part.length),
+                        settings.sounds_volume,
+                    )  # fmt: skip
+                except ValueError as problem:
+                    raise NotReady(f"scene {index + 1}: {problem}") from None
+                placed.append(one)
+                hushes += [hush] if hush else []
+                landing = "under it" if cue.under else f"at {one.start + take.hit_at - one.skip:.2f} s"
+                print(f"Scene {index + 1}: {take.file.stem} {landing}, {one.volume:+.1f} dB")
+        return placed, hushes
+
     def make(self, run: Run, paths: list[str]) -> None:
         settings, script = run.settings(), run.script()
         music = run.resolve(settings.music) if settings.music else None
@@ -232,6 +306,7 @@ class Assemble(Stage):
             ending = 1 if settings.outro == "card" or settings.outro in FILMED else 0
             at = sum(part.length for part in parts[: len(parts) - ending - 1])
             subscribe = (run.resolve(settings.subscribe), at) if settings.subscribe else None
+            sounds, hushes = self.sound_effects(run, settings, script, parts)
             compose(
                 parts,
                 Path(work),
@@ -243,6 +318,8 @@ class Assemble(Stage):
                 captions=settings.captions,
                 captions_at=CAPTION_PLACES[settings.captions_at],
                 subscribe=subscribe,
+                sounds=sounds,
+                hushes=hushes,
             )
             seconds = duration(out)
         avatar = settings.intro in FILMED or settings.outro in FILMED

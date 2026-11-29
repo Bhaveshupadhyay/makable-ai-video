@@ -52,6 +52,8 @@ or outro: the video opens on its first shot and ends on its last.
 - **`shot`:** `still`, `motion`, `characters` (by name), `follows` (true when it continues the shot before, in the
   same place), and `end_still` (only for a model that takes a last frame: H3, not Omni). See [shots.md](shots.md).
 - **`intro_line`** and **`outro_line`** stay empty: the hook is shot 1's text, and the sign-off is the last shot's.
+- **`sounds`:** the scene's sound effects from the user's sound library (`{"sound": "fire", "under": true}`,
+  `{"sound": "sub-boom", "at": "क्रोध"}`), as [sounds.md](sounds.md) says. Leave it out when there's no library.
 
 ## What `check-script` holds it to
 
@@ -60,9 +62,12 @@ Errors (the video can't be made):
 - a scene without a shot, or a shot without a still or a motion;
 - a shot naming a character who isn't in `characters`;
 - two scenes with the same footage;
-- text, captions, logos, brands or watermarks asked for in the style, a look, a still or a motion.
+- text, captions, logos, brands or watermarks asked for in the style, a look, a still or a motion;
+- a sound the library doesn't have, a sound landing on a word its scene doesn't say, or at seconds outside it.
 
 Warnings (it can be made, but may not look or sound right):
 - a shot said in under 4 or over 8 seconds with Omni, or under 3 or over 6.5 with H3: it won't fit a clip;
 - fewer than 4 or more than 6 shots with Omni, or than 6 or 8 with H3; or narration far from 30 seconds;
-- tags a narrator won't perform, or more than three of them.
+- tags a narrator won't perform, or more than three of them;
+- more than 3 sounds in a scene, more than one one-off sound every 2.5 s, more than 2 hushes, a background sound
+  played once (or a one-off one under a scene), a hush with no music, or sounds with no library in run.json.

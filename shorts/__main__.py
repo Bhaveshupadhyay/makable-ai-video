@@ -10,6 +10,7 @@
     python -m shorts deploy-voice              the voice API, on your own Modal account (see shorts/deploy.py)
     python -m shorts signin --url URL          sign in to a site by hand, once, for recordings --signed-in
     python -m shorts new RUN [--face PHOTO] [--music FILE] [--language hi] [--tone hype]   a run, with your files
+                [--sounds FOLDER] [--sounds-volume DB]   the sound library its sound effects come from
                 [--kind demo|animated]         a product demo, or an animated Short (no avatar: it opens on shot 1)
     python -m shorts drive RUN start|look|click|type|...|stop   footage recorded by driving Chrome a command
                                                at a time, as Claude Code does (see shorts/drive.py)
@@ -75,12 +76,14 @@ from .home import (
     runs,
     signed_in_sites,
     site,
+    sound_library,
 )
 from .images import IMAGE_MODELS
 from .keys import add, env_file, google_signed_in, load, needed, open_in_editor
 from .orchestrator import PACKAGE_ROOT, advice, elsewhere, run_all, run_stage, shorts_in, status
 from .run import FINAL, METADATA, NARRATOR_MODELS, SCRIPT, SETTINGS, Run, Settings, footage_file, writing
-from .script import KINDS, LANGUAGES, TONES, Script, shot_seconds, speed, words
+from .script import KINDS, LANGUAGES, TONES, Cue, Script, shot_seconds, speed, words
+from .sounds import Library
 from .stages import STAGES, NotReady, bring_in
 from .stages.animate import choose as choose_take
 from .stages.animate import compare, image_prompts, more_takes, prompts
@@ -145,6 +148,8 @@ def new(run: Run, args: argparse.Namespace) -> None:
     for key in ("face", "voice", "music", "subscribe"):  # "" for none
         if key in updates:
             updates[key] = run.relative(Path(updates[key])) if updates[key] else None
+    if "sounds" in updates:  # a folder kept elsewhere, as it is: where it is ("" for none)
+        updates["sounds"] = str(Path(updates["sounds"]).expanduser().resolve()) if updates["sounds"] else None
     for item in args.footage_items or []:
         name, _, source = item.partition("=")
         settings.footage[name] = run.relative(Path(source))
@@ -246,6 +251,14 @@ def show_me(args: argparse.Namespace) -> None:
     mascots = sorted((home() / "me" / "characters").glob("*.png"))
     if mascots:
         print(f"  {'mascots':10} {', '.join(sheet.stem for sheet in mascots if character(sheet.stem))}")
+    library = sound_library()
+    try:
+        sounds = (
+            f"{library} ({len(Library.load(library).sounds)} sounds)" if library else "(none: see shorts/sounds.py)"
+        )
+    except ValueError as problem:
+        sounds = f"{library}: can't be read ({problem})"
+    print(f"  {'sounds':10} {sounds}")
     notes = products() or {"(none)": ""}  # each product's notes, with where they are: in SHORTS_HOME or the project
     width = max(map(len, notes))
     for line, (name, path) in enumerate(notes.items()):
@@ -319,6 +332,15 @@ def show_status(run: Run) -> None:
     print(f"Next: {advice(run, waiting)}" if waiting and not waiting.waiting else "")
 
 
+def cued(cue: Cue) -> str:
+    """A scene's sound effect, as check-script lists it: "sub-boom on 'क्रोध', -3 dB, hushing 1.5 s"."""
+    when = "under it" if cue.under else {"cut": "on the cut", "end": "at the end"}.get(str(cue.at), "")
+    when = when or (f"{cue.at:g} s in" if isinstance(cue.at, float | int) else f"on {cue.at!r}")
+    level = f", {cue.volume:+g} dB" if cue.volume is not None else ""
+    hushing = f", hushing the music {cue.hush:g} s" if cue.hush else ""
+    return f"{cue.sound} {when}{level}{hushing}" + (", stopping by the end" if cue.until else "")
+
+
 def show_check(run: Run, file: Path | None) -> bool:
     """Prints what each scene says over which stretch, and how fast it'll play, then what's wrong with the
     script (run.json's, or `file`). Returns whether the video can be made from it."""
@@ -342,6 +364,8 @@ def show_check(run: Run, file: Path | None) -> bool:
         print(f"Scene {number}: {scene.footage} {where}, {words(scene.text)} words: {scene.text}")
         if scene.shot and settings.kind == "animated":
             print(f"  still: {scene.shot.still}\n  motion: {scene.shot.motion}")
+        if scene.sounds:
+            print("  sounds: " + "; ".join(cued(cue) for cue in scene.sounds))
     if script.outro_line:
         print(f"{outro}, {words(script.outro_line)} words: {script.outro_line}")
     errors, warnings = check_script(run, script)
@@ -559,6 +583,12 @@ def main() -> None:
     )
     setup.add_argument(
         "--subscribe", help='a green-screen subscribe animation, shown over the last scene ("" for none)'
+    )
+    setup.add_argument(
+        "--sounds", metavar="FOLDER", help='the sound library the scenes\' sound effects come from ("" for none)'
+    )
+    setup.add_argument(
+        "--sounds-volume", type=float, metavar="DB", help="how much louder all the sound effects play, in dB (0)"
     )
     setup.add_argument("--kind", choices=KINDS, help="a product demo (the default), or an animated Short")
     setup.add_argument("--image-model", choices=IMAGE_MODELS, help="what draws an animated Short's images")

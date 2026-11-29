@@ -6,14 +6,18 @@ style, the characters and each scene's shot), in skills/make-animation/reference
 and the numbers the check holds it to.
 """
 
+import difflib
 import re
 from collections.abc import Collection
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .compose import GAP
 from .tags import TAGS, found, known, performed, without
+
+if TYPE_CHECKING:
+    from .sounds import Library
 
 WORDS_PER_SECOND = 2.5  # how fast the narration is spoken, near enough, and the captions read without it
 NARRATION = 50  # seconds of narrated recording, between the intro and the outro
@@ -40,6 +44,20 @@ class Shot(BaseModel):
     end_still: str | None = None
 
 
+class Cue(BaseModel):
+    """A sound effect in a scene, from the sound library (`shorts.sounds`): on a moment, or under the whole scene."""
+
+    sound: str  # the library's name for it ("sub-boom"), or one of its takes ("sub-boom-2")
+    # When its loudest moment lands: "cut" (the scene's start), "end" (its end: the next scene's cut), a word or words
+    # the scene says ("क्रोध"), or seconds into the scene
+    at: float | str = "cut"
+    under: bool = False  # a background sound: under the whole scene instead, looped, fading in and out at its cuts
+    volume: float | None = None  # how loud, in dB against the narration, in place of the library's level for it
+    hush: float = Field(0.0, ge=0, le=4)  # seconds the music drops out before it lands: for the biggest hit
+    # "end": it fades out by the scene's end, rather than ringing on into the next scenes (a long bell, a choir)
+    until: Literal["end"] | None = None
+
+
 class Scene(BaseModel):
     # What the narrator says over its stretch of a recording, one or two short sentences: or in a video without a
     # voice, what the captions say
@@ -53,6 +71,7 @@ class Scene(BaseModel):
     start: float | None = None
     end: float | None = None
     shot: Shot | None = None  # in an animated Short: what's shown, drawn and animated into its footage
+    sounds: list[Cue] = []  # its sound effects, from the run's sound library
 
 
 class Script(BaseModel):
@@ -132,6 +151,9 @@ SAID = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]|#\w")  # emoji and hash
 
 
 TAGS_A_VIDEO = 3  # at most: a tag here and there lands, one on every line sounds put on
+CUES_A_SCENE = 3  # sound effects in one scene, at most, before it sounds busy
+SECONDS_A_SOUND = 2.5  # a one-off sound every 2.5 s at most, on average: a good Short has one every 4 or so
+HUSHES = 2  # moments the music drops out, at most: it works because it's rare
 
 
 def words(text: str) -> int:
@@ -168,6 +190,8 @@ def check(
     kind: str = "demo",
     intro: bool = True,
     animator: str = "omni",
+    sounds: "Library | None" = None,
+    music: bool = True,
 ) -> tuple[list[str], list[str]]:
     """What's wrong with a script, checked against the recordings it's said over: errors (the video can't be
     made from it as it is) and warnings (it can, but it may not look or sound right).
@@ -187,6 +211,8 @@ def check(
         intro: Whether the video has an intro (run.json's intro isn't "none"): one without opens on its first scene.
         animator: Who animates an animated Short's stills (run.json's animator): its clips set how many shots there
             are, and how long each is.
+        sounds: The run's sound library, which the scenes' sound effects come from (None: it has none).
+        music: Whether the video has music, for a sound effect to hush.
     """
     errors: list[str] = []
     warnings: list[str] = []
@@ -270,7 +296,66 @@ def check(
     check_hook(script, errors, warnings, opens=opens)
     if animated:
         check_storyboard(script, errors, warnings, animator)
+    check_sounds(script, errors, warnings, sounds, music=music, silent=silent)
     return errors, warnings
+
+
+def check_sounds(
+    script: Script, errors: list[str], warnings: list[str], library: "Library | None", *, music: bool, silent: bool
+) -> None:
+    """What's wrong with the scenes' sound effects, added to `errors` and `warnings` (see `check`): sounds the
+    library doesn't have, words a scene doesn't say, and too many sounds for a scene or a video."""
+    from .sounds import MOMENTS, word_time
+
+    cues = [(number, scene, cue) for number, scene in enumerate(script.scenes, 1) for cue in scene.sounds]
+    if not cues:
+        return
+    if library is None:
+        warnings.append(
+            "The scenes have sound effects, but run.json has no sound library (new RUN --sounds FOLDER): they're "
+            "left out"
+        )
+        return
+    names = library.names()
+    for number, scene in enumerate(script.scenes, 1):
+        if len(scene.sounds) > CUES_A_SCENE:
+            warnings.append(f"Scene {number} has {len(scene.sounds)} sounds: keep it to {CUES_A_SCENE} or fewer")
+    for number, scene, cue in cues:
+        where = f"Scene {number}'s sound {cue.sound!r}"
+        found = library.find(cue.sound)
+        if found is None:
+            close = difflib.get_close_matches(cue.sound, names, 3)
+            hint = f" (did you mean {', '.join(close)}?)" if close else ""
+            errors.append(f"{where} isn't in the sound library{hint}")
+        elif cue.under and not found[0].loop:
+            warnings.append(f"{where} plays once, not as a background: under, it loops, which may not sound right")
+        elif not cue.under and found[0].loop:
+            warnings.append(f"{where} is a background sound, {found[1].length:g} s long: put it under the scene")
+        if cue.under:
+            if cue.hush or cue.until:
+                warnings.append(f"{where} is under the scene, so its hush or until does nothing")
+            continue
+        if cue.until and cue.at == "end":
+            errors.append(f"{where} lands at the scene's end, so it can't stop by then: leave out until")
+        if isinstance(cue.at, str) and cue.at not in MOMENTS:
+            if word_time(scene.text, cue.at, 0.0, 1.0) is None:
+                errors.append(f"{where} lands on {cue.at!r}, which scene {number} doesn't say: quote its words")
+            elif silent:
+                warnings.append(f"{where} lands on a word, but the video has no voice: it lands as the words are read")
+        elif isinstance(cue.at, float | int) and not 0 <= cue.at <= on_screen(scene, silent) + 0.5:
+            errors.append(f"{where} lands {cue.at:g} s in, outside the scene (about {on_screen(scene, silent):.1f} s)")
+        if cue.hush and not music:
+            warnings.append(f"{where} hushes the music, but the video has none (new RUN --music FILE)")
+    once = sum(1 for _, _, cue in cues if not cue.under)
+    seconds = sum(on_screen(scene, silent) for scene in script.scenes)
+    if once > seconds / SECONDS_A_SOUND:
+        warnings.append(
+            f"{once} sounds in about {seconds:.0f} s, one every {seconds / once:.1f} s: more than one every "
+            f"{SECONDS_A_SOUND:g} s gets busy (a good Short has one every 4 or so)"
+        )
+    hushed = sum(1 for _, _, cue in cues if cue.hush and not cue.under)
+    if hushed > HUSHES:
+        warnings.append(f"The music drops out {hushed} times: keep it to {HUSHES}, for the biggest moments")
 
 
 def check_hook(script: Script, errors: list[str], warnings: list[str], *, opens: bool) -> None:

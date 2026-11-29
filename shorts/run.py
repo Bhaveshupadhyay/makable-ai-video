@@ -8,6 +8,7 @@ scenes spoken by another tool).
 
     run.json                         the settings: what the video is made from (yours to edit)
     me/face.png, music.mp3, ...      your photo, music and voice, copied in from `me`'s as the run was made
+                                     (the sound library stays where it is: run.json's `sounds` names it)
     footage/<name>.mp4               each recording the scenes are said over, and
     footage/<name>.steps.json        what happens in it when (browser-use's steps), if that's known: or in an
                                      animated Short, each shot's clip (footage/shot-01.mp4, ...), animated from
@@ -43,7 +44,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from .home import MINE, chosen, home, mine
+from .home import MINE, chosen, home, mine, sound_library
 from .script import Script
 
 SETTINGS = "run.json"
@@ -142,6 +143,10 @@ class Settings(BaseModel):
     music_ending_volume: float = Field(-33.7, le=0, allow_inf_nan=False)
     # a subscribe animation on a green screen, shown over the last scene (its call to follow) with the green taken out
     subscribe: str | None = None
+    # the sound library the scenes' sound effects come from: a folder with sounds.json (shorts.sounds), your own
+    # (SHORTS_HOME/sounds) unless it's given another; and how much louder (or quieter, below 0) they all play, in dB
+    sounds: str | None = None
+    sounds_volume: float = Field(0.0, ge=-30, le=12, allow_inf_nan=False)
     size: tuple[int, int] = (1080, 1920)  # the video's width and height
     # An animated Short's: the model that draws the characters and the stills (shorts.images), how many takes of each
     # character's sheet it draws to choose from, and who animates the stills (shorts.animators; "import": you do,
@@ -266,6 +271,8 @@ class Run:
         if file.exists():
             return Settings.model_validate_json(file.read_text())
         yours: dict[str, Any] = {kind: str(path) for kind, path in mine().items()}
+        if library := sound_library():
+            yours["sounds"] = str(library)
         choices = chosen()
         if "filmer" in choices:  # no one: no avatar, but cards
             filmed = "card" if choices["filmer"] == "none" else choices["filmer"]

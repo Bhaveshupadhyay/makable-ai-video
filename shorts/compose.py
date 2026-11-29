@@ -1,4 +1,4 @@
-"""Putting the video together with ffmpeg: parts one after another, with captions and music.
+"""Putting the video together with ffmpeg: parts one after another, with captions, music and sound effects.
 
 A part is footage on screen while something is heard: the intro and its speech, a scene's stretch of a
 recording and its narration, or a recording and its own sound. Its footage can be a picture (a title card), held
@@ -8,6 +8,7 @@ plays at its own speed from `start`, looping if it's shorter. Footage the frame'
 little; any other is shown whole over a blurred, darker copy of itself.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -51,6 +52,26 @@ class Part:
     @property
     def speed(self) -> float:
         return 1.0 if self.end is None else (self.end - self.start) / self.length
+
+
+@dataclass(frozen=True)
+class Placed:
+    """A sound effect in the mix: `file`, from `skip` seconds into it, starting `start` seconds into the video, at
+    `volume` dB. It plays once, to its end or for `stop` seconds, fading out by then; or, with a `length`, loops for
+    that many seconds (a background sound under a scene), fading in and out."""
+
+    file: Path
+    start: float
+    volume: float = 0.0
+    skip: float = 0.0
+    length: float | None = None
+    stop: float | None = None
+
+
+LOOP_FADE = 0.3  # seconds a background sound takes to fade in, and out, at its scene's cuts
+STOP_FADE = 0.4  # seconds a sound takes to fade out when it stops before its end
+HUSH_DOWN = 0.15  # seconds the music takes to drop out before a hush, and to come back after it
+HUSH_UP = 0.4
 
 
 def whole_frames(seconds: float) -> float:
@@ -110,16 +131,51 @@ def render_part(part: Part, out: Path, frame: tuple[int, int] = SIZE) -> Path:
 MUSIC_DIP = 0.3  # seconds the music takes to go from its volume to its ending volume
 
 
-def music_gain(volume: float, ending: tuple[float, float] | None) -> str:
-    """ffmpeg's volume filter for music at `volume` dB, and from `ending`'s time on at its volume (dB), with a short
-    slope between so it doesn't click."""
-    start = 10 ** (volume / 20)
-    if ending is None:
-        return f"volume={start:.6f}"
-    end, at = 10 ** (ending[0] / 20), ending[1]
-    slope = f"{start:.6f}+({end:.6f}-{start:.6f})*(t-{at:.3f})/{MUSIC_DIP}"
+def silence(start: float, end: float) -> str:
+    """An ffmpeg expression of time that's 1, and 0 from `start` to `end` seconds: the music dropping out (a hush)
+    just before `start`, and coming back over a moment after `end`."""
+    down, up = start - HUSH_DOWN, end + HUSH_UP
     return (
-        f"volume='if(lt(t,{at:.3f}),{start:.6f},if(lt(t,{at + MUSIC_DIP:.3f}),{slope},{end:.6f}))':eval=frame"
+        f"if(lt(t,{down:.3f}),1,if(lt(t,{start:.3f}),({start:.3f}-t)/{HUSH_DOWN},"
+        f"if(lt(t,{end:.3f}),0,if(lt(t,{up:.3f}),(t-{end:.3f})/{HUSH_UP},1))))"
+    )
+
+
+def music_gain(volume: float, ending: tuple[float, float] | None, hushes: Sequence[tuple[float, float]] = ()) -> str:
+    """ffmpeg's volume filter for music at `volume` dB, and from `ending`'s time on at its volume (dB), with a short
+    slope between so it doesn't click; silent through each of `hushes` (from, to: seconds)."""
+    start = 10 ** (volume / 20)
+    if ending is None and not hushes:
+        return f"volume={start:.6f}"
+    level = f"{start:.6f}"
+    if ending is not None:
+        end, at = 10 ** (ending[0] / 20), ending[1]
+        slope = f"{start:.6f}+({end:.6f}-{start:.6f})*(t-{at:.3f})/{MUSIC_DIP}"
+        level = f"if(lt(t,{at:.3f}),{start:.6f},if(lt(t,{at + MUSIC_DIP:.3f}),{slope},{end:.6f}))"
+    level += "".join(f"*{silence(*hush)}" for hush in hushes)
+    return f"volume='{level}':eval=frame"
+
+
+def effect(source: int, placed: Placed) -> str:
+    """The filters that place a sound effect (ffmpeg's input `source`) in the mix: cut, looped, at its volume, and
+    delayed to its start."""
+    if placed.length is not None:  # under a scene: looped (the input is) to its length, fading in and out
+        fade = min(LOOP_FADE, placed.length / 2)
+        shape = (
+            f"atrim=0:{placed.length:.3f},asetpts=PTS-STARTPTS,afade=t=in:d={fade:.3f},"
+            f"afade=t=out:st={placed.length - fade:.3f}:d={fade:.3f}"
+        )
+    elif placed.stop is not None:  # played for a while, fading out by then
+        fade = min(STOP_FADE, placed.stop / 2)
+        shape = (
+            f"atrim=start={placed.skip:.3f}:end={placed.skip + placed.stop:.3f},asetpts=PTS-STARTPTS,"
+            f"afade=t=out:st={placed.stop - fade:.3f}:d={fade:.3f}"
+        )
+    else:
+        shape = f"atrim=start={placed.skip:.3f},asetpts=PTS-STARTPTS" if placed.skip > 0 else "anull"
+    return (
+        f"[{source}:a]aresample=48000,aformat=channel_layouts=stereo,{shape},volume={placed.volume:.2f}dB,"
+        f"adelay={round(placed.start * 1000)}:all=1"
     )
 
 
@@ -129,9 +185,13 @@ def soundtrack(
     music: Path | None = None,
     music_volume: float = -27.0,
     music_ending: tuple[float, float] | None = None,
+    sounds: Sequence[Placed] = (),
+    hushes: Sequence[tuple[float, float]] = (),
 ) -> Path:
-    """Lays each part's speech at its start (padded to its length), adds music, and evens out the loudness. The music
-    plays at `music_volume` dB, and from `music_ending`'s time on at its volume (dB), if it's given."""
+    """Lays each part's speech at its start (padded to its length), adds music and sound effects, and evens out the
+    loudness. The music plays at `music_volume` dB, and from `music_ending`'s time on at its volume (dB), if it's
+    given; it drops out through each of `hushes` (from, to: seconds into the video). A sound effect that starts after
+    the video ends is left out, and one that rings on past it is cut off."""
     inputs: list[str | Path] = []
     chains = []
     count = 0  # the inputs so far
@@ -162,15 +222,22 @@ def soundtrack(
             chains.append(f"{heard}[p{index}]")
     labels = "".join(f"[p{index}]" for index in range(len(parts)))
     graph = ";".join(chains) + f";{labels}concat=n={len(parts)}:v=0:a=1[voice]"
-    mixed = "[voice]"
+    total = sum(part.length for part in parts)
+    heard = ["[voice]"]  # first: the mix lasts as long as it does
     if music is not None:
-        total = sum(part.length for part in parts)
         tune = given("-stream_loop", "-1", "-i", music)
         graph += (
             f";[{tune}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:{total:.3f},"
-            f"{music_gain(music_volume, music_ending)},afade=t=out:st={max(total - 2, 0):.3f}:d=2[music]"
-            ";[voice][music]amix=inputs=2:duration=first:normalize=0[mixed]"
+            f"{music_gain(music_volume, music_ending, hushes)},afade=t=out:st={max(total - 2, 0):.3f}:d=2[music]"
         )
+        heard.append("[music]")
+    for number, placed in enumerate(sound for sound in sounds if sound.start < total):
+        source = given(*(("-stream_loop", "-1") if placed.length is not None else ()), "-i", placed.file)
+        graph += f";{effect(source, placed)}[x{number}]"
+        heard.append(f"[x{number}]")
+    mixed = "[voice]"
+    if len(heard) > 1:
+        graph += f";{''.join(heard)}amix=inputs={len(heard)}:duration=first:normalize=0[mixed]"
         mixed = "[mixed]"
     # -14 LUFS is what YouTube and Instagram play at. loudnorm works at 192 kHz, hence the resample.
     graph += f";{mixed}loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[out]"
@@ -199,15 +266,18 @@ def compose(
     captions: bool = True,
     captions_at: float = CAPTION_PLACES["middle"],
     subscribe: tuple[Path, float] | None = None,
+    sounds: Sequence[Placed] = (),
+    hushes: Sequence[tuple[float, float]] = (),
 ) -> Path:
-    """Makes the MP4 from the parts, in order: `size` (even numbers), captions of what's said, and music (at
-    `music_volume` dB, and from `music_ending`'s time on at its volume); and
-    `subscribe`, a green-screen animation and when it starts, keyed out and laid over the middle of the frame."""
+    """Makes the MP4 from the parts, in order: `size` (even numbers), captions of what's said, music (at
+    `music_volume` dB, and from `music_ending`'s time on at its volume, dropping out through `hushes`) and sound
+    effects (`sounds`); and `subscribe`, a green-screen animation and when it starts, keyed out and laid over the
+    middle of the frame."""
     workdir.mkdir(parents=True, exist_ok=True)
     pictures = [render_part(part, workdir / f"part-{index}.mp4", size) for index, part in enumerate(parts)]
     listing = workdir / "parts.ffconcat"
     listing.write_text("ffconcat version 1.0\n" + "".join(f"file {picture.name}\n" for picture in pictures))
-    audio = soundtrack(parts, workdir / "soundtrack.wav", music, music_volume, music_ending)
+    audio = soundtrack(parts, workdir / "soundtrack.wav", music, music_volume, music_ending, sounds, hushes)
 
     inputs: list[str | Path] = ["-f", "concat", "-i", listing, "-i", audio]
     picture = ["-map", "0:v"]
