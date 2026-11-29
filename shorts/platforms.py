@@ -20,9 +20,11 @@ import hashlib
 import http.server
 import itertools
 import os
+import random
 import re
 import secrets
 import time
+import unicodedata
 import webbrowser
 from collections.abc import Callable, Iterable, Iterator
 from datetime import UTC, datetime, timedelta, tzinfo
@@ -47,7 +49,9 @@ YOUTUBE_SCOPES = (
 )
 YOUTUBE_DATA = "https://www.googleapis.com/youtube/v3"
 YOUTUBE_UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos"
-UPLOAD_TRIES = 4  # an upload cut off part way goes on from where it stopped, this many times in all
+UPLOAD_TRIES = 6  # an upload cut off part way goes on from where it stopped, this many times in all
+UPLOAD_WAIT = 32.0  # the longest wait, in seconds, before going on: 1, 2, 4, ... (or what Retry-After says), up to it
+AGAIN = (429, 500, 502, 503, 504)  # the answers that mean "try again", as YouTube's resumable upload guide says
 SCHEDULE_AHEAD = timedelta(minutes=15)  # how far ahead a scheduled time must be, or it's the next day's
 PEOPLE_AND_BLOGS = "22"  # YouTube's category for a video that names none
 YOUTUBE_ANALYTICS = "https://youtubeanalytics.googleapis.com/v2/reports"
@@ -223,6 +227,7 @@ class YouTube:
     def __init__(self, token: str, *, client: httpx.Client | None = None) -> None:
         self.http = client or httpx.Client(timeout=60)
         self.http.headers["Authorization"] = f"Bearer {token}"
+        self.sleep: Callable[[float], Any] = time.sleep  # between an upload's tries (a test's doesn't wait)
 
     @classmethod
     def connected(cls, *, client: httpx.Client | None = None) -> "YouTube":
@@ -301,8 +306,8 @@ class YouTube:
         `privacy` (private, unlisted or public) from the start. It's never made for kids, and `synthetic` says it
         has realistic AI-made pictures or sound in it (YouTube's altered or synthetic content label).
 
-        YouTube keeps every video uploaded from an API project it hasn't audited private, whatever it's asked: the
-        answer still says what was asked, so check the video in YouTube Studio the first time.
+        A cut-off upload, or an answer that means try again (429, 5xx), goes on from what YouTube has, after a
+        wait that doubles each time (or what its Retry-After says), up to UPLOAD_TRIES tries in all.
         """
         if publish_at and publish_at.tzinfo is None:
             raise ValueError("a time to publish needs its time zone")
@@ -344,9 +349,19 @@ class YouTube:
         session = started.headers.get("Location")
         if not session:
             raise PlatformError("YouTube didn't say where to upload the video")
-        done = 0
+        done, wait = 0, None
         with video.open("rb") as file:
-            for _ in range(UPLOAD_TRIES):
+            for tried in range(UPLOAD_TRIES):
+                if tried:  # after a cut or a "try again": wait, then ask how much it has
+                    self.sleep(wait if wait is not None else min(2 ** (tried - 1) + random.random(), UPLOAD_WAIT))
+                    had = self.uploaded(session, size)
+                    if isinstance(had, float):  # the question itself was cut off, or answered "try again"
+                        wait = had or None
+                        continue
+                    if isinstance(had, dict):  # it had all of it after all
+                        return had
+                    done = had
+                wait = None
                 file.seek(done)
                 headers = {"Content-Type": "video/mp4"}
                 if done:
@@ -354,58 +369,87 @@ class YouTube:
                 try:
                     sent = self.http.put(session, content=file.read(), headers=headers, timeout=600)
                 except httpx.TransportError:
-                    sent = None
-                if sent is not None and sent.status_code in (200, 201):
+                    continue
+                if sent.status_code in (200, 201):
                     return sent.json()
-                if sent is not None and sent.is_error and sent.status_code < 500:
+                if sent.status_code in AGAIN:
+                    wait = retry_after(sent)
+                elif sent.is_error:
                     answer("YouTube", sent)  # it said no: raises
-                had = self.uploaded(session, size)  # cut off, or a server's error: go on from what it has
-                if isinstance(had, dict):  # it had all of it after all
-                    return had
-                done = had
         raise PlatformError(f"the upload was cut off {UPLOAD_TRIES} times: upload it again")
 
-    def uploaded(self, session: str, size: int) -> int | dict[str, Any]:
-        """How many bytes of a resumable upload YouTube has (its Range header, as 308 says it), or the video, if it
-        has every byte."""
-        status = send(self.http, "YouTube", "PUT", session, headers={"Content-Range": f"bytes */{size}"})
+    def uploaded(self, session: str, size: int) -> int | float | dict[str, Any]:
+        """How many bytes of a resumable upload YouTube has (an int, from 308's Range header), the video (a dict) if
+        it has every byte, or how long to wait before asking again (a float, 0.0 for the usual wait) when the
+        question was cut off or answered "try again". The upload itself being gone (404, 410) raises."""
+        try:
+            status = self.http.put(session, headers={"Content-Range": f"bytes */{size}"})
+        except httpx.TransportError:
+            return 0.0
         if status.status_code in (200, 201):
             return status.json()
+        if status.status_code in AGAIN:
+            return retry_after(status) or 0.0
         if status.status_code != 308:
-            if status.is_error:
-                answer("YouTube", status)  # the upload's gone (it expired): raises
+            answer("YouTube", status)  # the upload's gone (it expired): raises
             return 0
         got = re.fullmatch(r"bytes=0-(\d+)", status.headers.get("Range", ""))
         return int(got.group(1)) + 1 if got else 0
 
 
+def retry_after(response: httpx.Response) -> float | None:
+    """The seconds an answer's Retry-After header says to wait, up to UPLOAD_WAIT, if it says."""
+    try:
+        return min(max(float(response.headers.get("Retry-After", "")), 0.0), UPLOAD_WAIT)
+    except ValueError:
+        return None
+
+
 def publish_time(at: str, zone: tzinfo | None = None, *, now: datetime | None = None) -> datetime:
     """When to publish: `at` is a time of day ("20:00", the next one at least 15 minutes from now) or a date and a
-    time ("2026-12-01 20:00"), in `zone` (this machine's time zone by default)."""
-    now = (now or datetime.now(UTC)).astimezone(zone)
-    zone = now.tzinfo
+    time ("2026-12-01 20:00"), in `zone` (this machine's time zone by default, with its offset on that date)."""
+    now = (now or datetime.now(UTC)).astimezone(UTC)
+
+    def placed(wall: datetime) -> datetime:
+        """A time on the clock (naive), as an instant: in `zone`, or in this machine's zone on that date (a naive
+        time's astimezone), so a change of summer time between now and then is counted."""
+        return wall.replace(tzinfo=zone) if zone else wall.astimezone()
+
+    def ahead(when: datetime) -> bool:
+        return when.astimezone(UTC) - now >= SCHEDULE_AHEAD  # instants: a clock's subtraction ignores the offsets
+
     at = at.strip().replace("T", " ")
     try:
         if re.fullmatch(r"\d{1,2}:\d{2}", at):
             hour, minute = (int(part) for part in at.split(":"))
-            when = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
-            if when - now < SCHEDULE_AHEAD:
-                when += timedelta(days=1)
-            return when
-        when = datetime.strptime(at, "%Y-%m-%d %H:%M").replace(tzinfo=zone)
+            today = now.astimezone(zone).replace(tzinfo=None, hour=hour, minute=minute, second=0, microsecond=0)
+            when = placed(today)
+            return when if ahead(when) else placed(today + timedelta(days=1))
+        when = placed(datetime.strptime(at, "%Y-%m-%d %H:%M"))
     except ValueError:
         raise ValueError(f"{at!r} isn't a time (20:00) or a date and a time (2026-12-01 20:00)") from None
-    if when - now < SCHEDULE_AHEAD:
+    if not ahead(when):
         raise ValueError(f"{when:%Y-%m-%d %H:%M} is past, or less than 15 minutes away")
     return when
 
 
-HASHTAG = re.compile(r"#(\w+)")
+def in_tag(character: str) -> bool:
+    """Whether a hashtag goes on through this character: a letter, a mark (the vowel signs and viramas of Hindi and
+    other scripts, which \\w leaves out), a digit, or _."""
+    return character == "_" or unicodedata.category(character)[0] in "LMN"
 
 
 def hashtags(*texts: str) -> list[str]:
     """The hashtags in the texts, without their #, each once: for a video's tags."""
-    return list(dict.fromkeys(tag for text in texts for tag in HASHTAG.findall(text)))
+    found = []
+    for text in texts:
+        for start in (match.end() for match in re.finditer("#", text)):
+            end = start
+            while end < len(text) and in_tag(text[end]):
+                end += 1
+            if end > start:
+                found.append(text[start:end])
+    return list(dict.fromkeys(found))
 
 
 YOUTUBE_ID = re.compile(r"[\w-]{11}")
