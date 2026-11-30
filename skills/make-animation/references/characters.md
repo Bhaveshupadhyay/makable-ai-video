@@ -27,9 +27,10 @@ channel's Shorts: devotees know these figures, and notice when one changes.
 > ash and a saffron dot on his forehead, saffron robe over one shoulder, rudraksha malas
 
 - **Say an adult is an adult**: "a tall adult god in his thirties with adult body proportions and broad
-  shoulders". The style's big eyes and soft rounded features draw everyone as a child otherwise: Shani, Vishnu,
-  Parvati and Shani's wife all came out as children or teenagers on their first sheets (2026-11-28). Children and
-  babies need no help.
+  shoulders". In the earlier animated look, adults came out as children without it (2026-11-28).
+- **Real, not cartoon:** "real human face", "real fur", "natural proportions". No "chubby", "cute", "big eyes" or
+  "soft round face", for children either. A sheet kept from the animated look (`me --character`) pulls every still
+  back to a cartoon: draw it again first.
 - **Say the clothes exactly**, colour by colour. Without a sheet, the same boy came back in a saffron cloth in
   place of his white dhoti one shot later.
 - **The god's marks belong in the look:** blue skin, a peacock feather, a crescent moon in the hair, a conch and a
