@@ -38,7 +38,8 @@ This comes from a devotional Short that does it well: 33 sounds in 2:18, about o
    quiet opening (`"volume": -15`).
 6. **The music drops out before the biggest hit.** Give the one or two biggest moments (a fall, the climax) a
    `hush`: the music goes silent for that many seconds before the sound lands, then comes back. Rare is what makes
-   it work.
+   it work. Music that plays once (`--no-music-loop`) is over before the end of a longer video: a hush after that has
+   nothing to silence.
 
 **For the devotional channel:**
 

@@ -159,6 +159,8 @@ class Assemble(Stage):
         tagged += tuple(sorted(self.effects(run, settings).items()))
         # (and the music's volumes, when there's music)
         tagged += (("music", settings.music_volume, settings.music_ending_volume),) if settings.music else ()
+        # (and that it plays once: a video whose music loops is named as before)
+        tagged += ("music once",) if settings.music and not settings.music_loop else ()
         # (and how loud the sound effects are, when there are any)
         tagged += (("sounds", settings.sounds_volume),) if "the sound library" in files else ()
         source = fingerprint(
@@ -322,6 +324,7 @@ class Assemble(Stage):
                 music=music,
                 music_volume=settings.music_volume,
                 music_ending=(settings.music_ending_volume, at),
+                music_loop=settings.music_loop,
                 captions=settings.captions,
                 captions_at=CAPTION_PLACES[settings.captions_at],
                 subscribe=subscribe,

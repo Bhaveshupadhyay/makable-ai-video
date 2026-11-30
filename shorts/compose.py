@@ -187,11 +187,13 @@ def soundtrack(
     music_ending: tuple[float, float] | None = None,
     sounds: Sequence[Placed] = (),
     hushes: Sequence[tuple[float, float]] = (),
+    music_loop: bool = True,
 ) -> Path:
     """Lays each part's speech at its start (padded to its length), adds music and sound effects, and evens out the
     loudness. The music plays at `music_volume` dB, and from `music_ending`'s time on at its volume (dB), if it's
-    given; it drops out through each of `hushes` (from, to: seconds into the video). A sound effect that starts after
-    the video ends is left out, and one that rings on past it is cut off."""
+    given, looped to the video's length unless `music_loop` is off (then once, from the start); it drops out through
+    each of `hushes` (from, to: seconds into the video). A sound effect that starts after the video ends is left out,
+    and one that rings on past it is cut off."""
     inputs: list[str | Path] = []
     chains = []
     count = 0  # the inputs so far
@@ -225,7 +227,7 @@ def soundtrack(
     total = sum(part.length for part in parts)
     heard = ["[voice]"]  # first: the mix lasts as long as it does
     if music is not None:
-        tune = given("-stream_loop", "-1", "-i", music)
+        tune = given(*(("-stream_loop", "-1") if music_loop else ()), "-i", music)
         graph += (
             f";[{tune}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:{total:.3f},"
             f"{music_gain(music_volume, music_ending, hushes)},afade=t=out:st={max(total - 2, 0):.3f}:d=2[music]"
@@ -268,16 +270,17 @@ def compose(
     subscribe: tuple[Path, float] | None = None,
     sounds: Sequence[Placed] = (),
     hushes: Sequence[tuple[float, float]] = (),
+    music_loop: bool = True,
 ) -> Path:
     """Makes the MP4 from the parts, in order: `size` (even numbers), captions of what's said, music (at
-    `music_volume` dB, and from `music_ending`'s time on at its volume, dropping out through `hushes`) and sound
+    `music_volume` dB, and from `music_ending`'s time on at its volume, dropping out through `hushes`, and looped unless `music_loop` is off) and sound
     effects (`sounds`); and `subscribe`, a green-screen animation and when it starts, keyed out and laid over the
     middle of the frame."""
     workdir.mkdir(parents=True, exist_ok=True)
     pictures = [render_part(part, workdir / f"part-{index}.mp4", size) for index, part in enumerate(parts)]
     listing = workdir / "parts.ffconcat"
     listing.write_text("ffconcat version 1.0\n" + "".join(f"file {picture.name}\n" for picture in pictures))
-    audio = soundtrack(parts, workdir / "soundtrack.wav", music, music_volume, music_ending, sounds, hushes)
+    audio = soundtrack(parts, workdir / "soundtrack.wav", music, music_volume, music_ending, sounds, hushes, music_loop)
 
     inputs: list[str | Path] = ["-f", "concat", "-i", listing, "-i", audio]
     picture = ["-map", "0:v"]

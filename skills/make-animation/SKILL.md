@@ -87,8 +87,13 @@ frame, clear of the pictures, as the user wants them. Only the narration is hear
 
 For the devotional style, make it with no captions (`new --no-captions`, the user's choice: the pictures and the
 voice carry it), and keep H3 at 480p, the default (the user's choice; `--animator-model 720` is sharper, for
-about a third more GPU time). Add `--narrator-option speed=0.9` for a slower, reverent voice, and, if the user has a
-track for the channel, `--music FILE`: their usual light track doesn't suit it. It wants an epic, devotional cue (low
+about a third more GPU time). Add `--narrator-option speed=0.9` for a slower, reverent voice, and always
+`--subscribe ""`: no subscribe animation on these (the user's choice, 2026-11-30), even when `me` keeps one. If the
+user has a track for the channel, add `--music FILE --no-music-loop`: the whole track plays once from the start, and
+where it's shorter than the video (a 26 s cue, say) the rest is the voice and the sound effects. -27 dB suits a loud
+master: a quiet one (`ffmpeg -i FILE -af ebur128 -f null -` says how loud) needs a `--music-volume` that puts it near
+-35 LUFS, its integrated LUFS plus the volume (a -26.4 LUFS cue at -8.5 dB). With no track, `--music ""`: their usual
+light track doesn't suit it. It wants an epic, devotional cue (low
 brass, a choir, a slow swell), with a licence that allows monetised Shorts and no YouTube Content ID: on Pixabay, a track page that
 says "Content ID Registered" gets the Short a copyright claim, and most of its popular epic Indian tracks do. Ask once which track, if they haven't
 said.
@@ -217,12 +222,13 @@ made before, or another clip, `makable-shorts new RUN --subscribe FILE` (`""` fo
 out (the colour of the clip's corner), lays the button over the middle of the frame from the last scene's start to
 the end, and leaves the clip's sound out. Look at the last seconds (`makable-shorts frames RUN final --at 28 29 30`)
 before showing it: no green edges, and the whole button (and its bell) inside the frame. A clip longer than the
-last scene is cut off at the end of the video.
+last scene is cut off at the end of the video. A devotional Short never has it (`--subscribe ""`, in step 3).
 
 ## 10. Report
 
 - the video (`final.mp4`), and how long it is;
-- whether the subscribe animation is in it (`me --subscribe`), and if not, that it can be;
+- whether the subscribe animation is in it (`me --subscribe`), and if not, that it can be (say nothing of it for a
+  devotional Short, which never has it);
 - the sound effects, if it has them: how many, and any moment that wanted a sound the library doesn't have;
 - what it cost: the images (count × the image model's price), and the seconds animated × the animator's rate
   ($0.07 with Omni; about $0.02 with H3 at 480p, $0.025 at 720p);

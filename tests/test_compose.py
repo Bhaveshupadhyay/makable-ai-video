@@ -95,3 +95,14 @@ def test_the_music_goes_quieter_from_the_last_scene_on(tmp_path):
     out = soundtrack(parts, tmp_path / "mix.wav", music, -14.7, (-21.4, 3.0))
     before, after = mean_volume(out, 1.0, 2.5), mean_volume(out, 3.5, 3.9)
     assert 5.0 < before - after < 8.5  # 6.7 dB quieter, give or take the loudness evening it out
+
+
+@needs_ffmpeg
+def test_music_plays_once_when_it_is_not_looped(tmp_path):
+    music = speech(tmp_path / "music.wav", 2, tone=330)
+    parts = [Part(video(tmp_path / "v.mp4", 5), 5.0, speech(tmp_path / "v.wav", 0.2))]
+    looped = soundtrack(parts, tmp_path / "looped.wav", music, -20.0)
+    once = soundtrack(parts, tmp_path / "once.wav", music, -20.0, music_loop=False)
+    assert mean_volume(looped, 2.2, 2.9) > -40
+    assert mean_volume(once, 0.5, 1.8) > -40 and mean_volume(once, 2.2, 4.8) < -80
+    assert abs(duration(once) - 5.0) < 0.05  # the video's length still, past the music's end
