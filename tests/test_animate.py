@@ -556,6 +556,9 @@ def test_a_devotional_short_plays_its_music_once_with_no_subscribe_animation(
     assert animated.settings().music_loop
     new("--no-music-loop")
     assert STAGES["assemble"].plan(animated) == quiet  # nothing to loop: the video is named as before
+    # one `me` keeps, taken into the run as it was made: with no such file, assembling fails unless it's cleared
+    animated.save_settings(animated.settings().model_copy(update={"subscribe": str(tmp_path / "subscribe.mp4")}))
+    assert animated.settings().subscribe is not None
     new("--music", str(speech(tmp_path / "music.wav", 2, tone=330)), "--music-volume", "-8.5", "--subscribe", "")
     settings = animated.settings()
     assert settings.music and not settings.music_loop and settings.subscribe is None
