@@ -385,12 +385,20 @@ class GeminiVoice:
             for line, out in zip(lines, outs, strict=True):
                 if out is None:
                     continue
-                said = self.say(line, Path(work) / "line.wav")
-                try:
-                    cuts([line], pauses(said), duration(said))
-                except ValueError as problem:
-                    raise RuntimeError(f"Gemini spoke nothing ({problem}): {line!r}") from problem
+                said = self.heard(line, Path(work) / "line.wav")
                 self.shortened(self.sharpened(said, Path(work) / "sharp.wav"), out)
+
+    def heard(self, line: str, out: Path) -> Path:
+        """Speaks one line alone, again if it comes back silent: RuntimeError if it always does."""
+        for _ in range(GEMINI_TAKES):
+            said = self.say(line, out)
+            try:
+                cuts([line], pauses(said), duration(said))
+            except ValueError as problem:
+                print(f"Speaking it again: {problem}")
+                continue
+            return said
+        raise RuntimeError(f"Gemini spoke nothing (silence, {GEMINI_TAKES} times): {line!r}")
 
     def sharpened(self, take: Path, out: Path) -> Path:
         """`take` made crisper and louder, with `sharpen`: or as it is."""

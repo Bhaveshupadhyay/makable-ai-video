@@ -117,8 +117,14 @@ def test_a_silent_take_is_read_again_and_silence_is_never_saved(tmp_path: Path) 
     GeminiVoice(client=client).say_all(["aaaa"], [out])
     assert len(client.asked) == 2 and duration(out) == pytest.approx(2, abs=0.1)
     with pytest.raises(RuntimeError, match="Gemini spoke nothing"):
-        GeminiVoice(client=Client(*[silent.read_bytes()] * 4)).say_all(["aaaa"], [tmp_path / "none.wav"])
+        GeminiVoice(client=Client(*[silent.read_bytes()] * 6)).say_all(["aaaa"], [tmp_path / "none.wav"])
     assert not (tmp_path / "none.wav").exists()
+
+    whole = take(tmp_path / "whole.wav", 3).read_bytes()  # heard, but with no pause to cut it at
+    client = Client(*[whole] * 3, silent.read_bytes(), spoken, spoken)  # then the first line alone is silent once
+    GeminiVoice(client=client).say_all(["aaaa", "bbbb"], [out, tmp_path / "second.wav"])
+    assert [asked["contents"].parts[0].text for asked in client.asked[3:]] == ["aaaa", "aaaa", "bbbb"]
+    assert duration(out) == pytest.approx(2, abs=0.1)
 
 
 def test_it_takes_only_a_style_and_says_when_theres_no_sound(tmp_path: Path) -> None:
