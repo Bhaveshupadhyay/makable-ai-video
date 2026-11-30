@@ -285,9 +285,12 @@ def heard_words(take: Path, language: str) -> list[tuple[str, float, float]]:
     python = os.environ.get("SHORTS_WORDS_PYTHON")
     if not python:
         raise ValueError("SHORTS_WORDS_PYTHON isn't set")
-    result = subprocess.run(
-        [python, "-m", "shorts.words", str(take), language], capture_output=True, text=True, timeout=1800
-    )
+    with tempfile.TemporaryDirectory() as work:
+        sound = Path(work) / "take.wav"
+        ffmpeg("-i", take, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", sound)
+        result = subprocess.run(
+            [python, "-m", "shorts.words", str(sound), language], capture_output=True, text=True, timeout=1800
+        )
     if result.returncode != 0:
         raise ValueError(f"Whisper failed: {(result.stderr.strip().splitlines() or ['no reason given'])[-1]}")
     return [(word, start, end) for word, start, end in json.loads(result.stdout.strip().splitlines()[-1])]
