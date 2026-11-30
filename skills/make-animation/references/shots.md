@@ -50,6 +50,9 @@ Use one when the user names it, or asks for that look in other words.
   > sunlight and dramatic cinematic light, rich warm colour grade, volumetric god rays, shallow depth of field, crisp
   > detail, not a cartoon, not animated, not a 3D render
 
+  **The sun** is the real sun: say "one single, blinding golden-white disc with a soft orange halo, no craters and no
+  markings". "A huge deep-red sun" came out as a cratered red moon, with a second sun beside it (2026-11-30).
+
   A still or a sheet that looks like a 3D render or a family cartoon (big eyes, smooth plastic skin) fails: draw it
   again. Nobody has a real actor's face.
 

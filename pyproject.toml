@@ -23,6 +23,7 @@ kokoro = [
     "soundfile",
     "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
 ]
+words = ["faster-whisper>=1.1"]                             # speak with Gemini: which words are where, in an environment of its own
 insights = ["httpx"]                                       # connect, insights, posts: YouTube's and Instagram's numbers
 dev = ["pytest", "ruff", "fastapi", "python-multipart", "httpx"]  # and services/voice's API, for its tests
 

@@ -11,7 +11,7 @@ from shorts.media import duration, ffmpeg, pauses
 from shorts.orchestrator import run_stage, status
 from shorts.run import Run, narration_file
 from shorts.stages.base import CURRENT, EDITED, STALE, NotReady
-from shorts.voice import GeminiVoice, cuts
+from shorts.voice import GeminiVoice, cut_room, cuts, cuts_by_words
 
 from .conftest import needs_ffmpeg
 from .test_kinds import card_run  # noqa: F401
@@ -51,6 +51,20 @@ def test_each_line_ends_at_its_own_pause_not_at_one_inside_it() -> None:
         cuts(["all"], [(0.0, 1.0)], 1.0)
     with pytest.raises(ValueError, match="1 pauses, for 3 lines"):
         cuts(LINES, [(2.0, 2.4)], 8.0)
+
+
+def test_a_line_starts_at_its_own_words_even_with_no_pause_before_it() -> None:
+    lines = ["एक बालक को,", "एक सुबह भूख लगी।", "वह उड़ा।"]
+    words = [("एक", 0.1, 0.5), ("बालक", 0.5, 1.0), ("को", 1.0, 1.3), ("एक", 1.3, 1.6), ("सुबा", 1.6, 2.2),
+             ("भूख", 2.2, 2.6), ("लगी", 2.6, 3.0), ("वो", 3.4, 3.7), ("उड़ा", 3.7, 4.2)]  # fmt: skip
+    quiet = [(0.6, 0.7), (3.0, 3.35)]  # a pause inside the first line, and one between the last two
+    found = cuts_by_words(lines, words, quiet, 4.3)
+    assert found == [(0.0, 1.3), (1.3, 3.0), (3.35, 4.3)]
+    assert cut_room(0, found) == (0.03, 0.0) and cut_room(1, found) == (0.0, 0.03)  # never into the next line's words
+    with pytest.raises(ValueError, match="isn't what's written"):
+        cuts_by_words(lines, [("bonjour", 0.0, 2.0)], quiet, 4.3)
+    with pytest.raises(ValueError, match="no words"):
+        cuts_by_words(lines, [], quiet, 4.3)
 
 
 @needs_ffmpeg

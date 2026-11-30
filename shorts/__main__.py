@@ -632,6 +632,11 @@ def main() -> None:
     setup.add_argument("--pronounce", dest="respellings", type=respelling, action="append", metavar="WORD=SAID")
     setup.add_argument("--reference-text", help="what's said in the voice sample, for OmniVoice")
     setup.add_argument("--size", type=size, help="the video's width x height (default 1080x1920)")
+    setup.add_argument(
+        "--realistic",
+        action=argparse.BooleanOptionalAction,
+        help="its AI-made pictures look filmed: it's uploaded with YouTube's altered or synthetic content label",
+    )
     setup.add_argument("--captions", action=argparse.BooleanOptionalAction)
     setup.add_argument("--captions-at", choices=("middle", "bottom"), help="where the captions are (middle)")
 

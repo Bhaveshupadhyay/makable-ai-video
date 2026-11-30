@@ -85,7 +85,8 @@ Name the run by the date and the topic (`2026-11-24-coconut-skull`). `--kind ani
 shot, with no intro or outro, and narrate in the user's voice. `--captions-at bottom` puts the captions low in the
 frame, clear of the pictures, as the user wants them. Only the narration is heard: the clips' own sound is off.
 
-For the devotional style, make it with no captions (`new --no-captions`, the user's choice: the pictures and the
+For the devotional style, make it with `new --realistic` (its pictures look filmed, so YouTube's altered or
+synthetic content label goes on it) and no captions (`new --no-captions`, the user's choice: the pictures and the
 voice carry it), and keep H3 at 480p, the default (the user's choice; `--animator-model 720` is sharper, for
 about a third more GPU time). Add `--narrator-option speed=0.9` for a slower, reverent voice, and always
 `--subscribe ""`: no subscribe animation on these (the user's choice, 2026-11-30), even when `me` keeps one. If the

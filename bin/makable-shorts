@@ -5,7 +5,7 @@
 # The pipeline runs from the plugin's own folder, in Python environments of its own. This makes them with uv the first
 # time, and again when pyproject.toml changes (after an update): `pipeline`, for every stage; `browser`, for
 # browser-use, which pins its own packages, made when a command first needs a browser; and `kokoro`, for Kokoro's
-# torch, made when a run Kokoro narrates is first made or spoken. They're in
+# torch, made when a run Kokoro narrates is first made or spoken; and `words`, for Whisper, the same for Gemini's. They're in
 # ~/.cache/makable-shorts/envs (SHORTS_ENVS), outside the plugin, which is replaced on each update; deleting them is safe.
 #
 # Nothing needs installing by hand: uv is yours if you have it, or else its own, downloaded the first time; ffmpeg is
@@ -83,6 +83,24 @@ if [ -z "${SHORTS_KOKORO_PYTHON:-}" ]; then # unless you've your own environment
     ;;
   esac
   if [ -x "$envs/kokoro/bin/python" ]; then export SHORTS_KOKORO_PYTHON="$envs/kokoro/bin/python"; fi
+fi
+
+if [ -z "${SHORTS_WORDS_PYTHON:-}" ]; then # Whisper, which cuts Gemini's narration: unless you've your own with it
+  case "${1:-}" in
+  run | speak)
+    if grep -qs '"narrator": "gemini"' "${2:-}/run.json"; then
+      # It can do without (it cuts at the pauses then), so a failed install doesn't stop the narration
+      set +e # (a subshell of its own, not in an ||, where a failed step inside it wouldn't stop it)
+      (
+        set -e
+        environment words words
+      )
+      [ $? = 0 ] || echo "makable-shorts: no Whisper, so the narration is cut at its pauses" >&2
+      set -e
+    fi
+    ;;
+  esac
+  if [ -x "$envs/words/bin/python" ]; then export SHORTS_WORDS_PYTHON="$envs/words/bin/python"; fi
 fi
 
 export PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}"
