@@ -15,7 +15,7 @@ from shorts.script import Character, Scene, Script, Shot
 from shorts.stages import STAGES, producer
 from shorts.stages.animate import choose, compare, image_prompts, more_takes, prompts
 from shorts.stages.assemble import Assemble
-from shorts.stages.base import CURRENT, EDITED, STALE, states
+from shorts.stages.base import CURRENT, EDITED, STALE, NotReady, states
 from shorts.stages.bring_in import bring_in
 
 from .conftest import needs_ffmpeg, speech, video
@@ -240,6 +240,40 @@ def test_a_take_that_isnt_one_is_refused_before_anything_is_paid(
     assert animated_by == []
 
 
+@needs_ffmpeg
+def test_a_shot_can_have_an_animator_of_its_own(
+    animated: Run, drawn: list, animated_by: list, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    by_h3: list[str] = []
+
+    def animate(still: Path, end: Path | None, prompt: str, seconds: float, out: Path, model: str) -> Path:
+        by_h3.append(still.name)
+        return video(out, seconds)
+
+    monkeypatch.setitem(ANIMATORS, "h3", dataclasses.replace(ANIMATORS["h3"], animate=animate))
+    animated.save_settings(animated.settings().model_copy(update={"animator": "h3"}))
+    script = storyboard()
+    assert script.scenes[1].shot
+    script.scenes[1].shot.animator = "omni"
+    (tmp_path / "script.json").write_text(script.model_dump_json())
+    bring_in(animated, "script", [tmp_path / "script.json"])
+    run_stage(animated, "cast")
+    run_stage(animated, "stills")
+    bring_in(animated, "narration", [speech(tmp_path / f"{n}.wav", 2, 300 + 100 * n) for n in (1, 2, 3)])
+    run_stage(animated, "animate")
+    assert by_h3 == ["shot-01.png", "shot-03.png"] and [call[0] for call in animated_by] == ["shot-02.png"]
+    picks = json.loads(animated.path("picks.json").read_text())
+    assert picks == {"shot-01": "h3-480", "shot-02": "omni-1.2", "shot-03": "h3-480"}
+    assert set(states(animated, "footage", STAGES["animate"].plan(animated)).values()) == {CURRENT}
+
+    script.scenes[1].shot.animator = "sora"
+    (tmp_path / "script.json").write_text(script.model_dump_json())
+    bring_in(animated, "script", [tmp_path / "script.json"])
+    with pytest.raises(NotReady, match="shot-02's animator: No animator 'sora'"):
+        STAGES["animate"].plan(animated)
+
+
+@needs_ffmpeg
 def test_you_can_animate_the_stills_yourself_and_bring_the_clips_in(animated: Run, drawn: list) -> None:
     animated.save_settings(
         animated.settings().model_copy(update={"animator": "import", "narrator": "none", "captions": True})
