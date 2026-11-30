@@ -24,7 +24,7 @@ HEADER = "# Your keys for makable-shorts: KEY=value, one a line. The environment
 # Each key, and where to get it: `add` writes it in a comment above the key's line.
 ABOUT = {
     "GOOGLE_CLOUD_PROJECT": (
-        "Gemini Omni films you in this Google Cloud project: its ID, from console.cloud.google.com (with billing, and "
+        "Gemini Omni films you, and Gemini speaks, in this Google Cloud project: its ID, from console.cloud.google.com (with billing, and "
         "the Vertex AI API on). Sign in to it once: gcloud auth application-default login"
     ),
     "HEYGEN_API_KEY": "HeyGen films you: an API key from app.heygen.com (Settings, API), paid from its API balance",
@@ -47,6 +47,7 @@ NEEDS = {
     "elevenlabs": ("ELEVENLABS_API_KEY",),
     "modal": ("SHORTS_SPEECH_URL", "SHORTS_SPEECH_KEY"),
     "kokoro": (),  # on this machine
+    "gemini": ("GOOGLE_CLOUD_PROJECT",),
     "h3": ("VIDEO_API_URL", "VIDEO_API_KEY"),  # who animates an animated Short's stills
 }
 

@@ -34,7 +34,7 @@ from urllib.parse import urlsplit
 
 MINE = ("face", "music", "voice", "subscribe")  # what `me` keeps: run.json's settings of the same names
 # and what it keeps of your choices (`chosen`): an animated Short's image model and animator too
-CHOICES = ("filmer", "filmer_voice", "narrator", "kokoro_voice", "image_model", "animator")
+CHOICES = ("filmer", "filmer_voice", "narrator", "kokoro_voice", "gemini_voice", "image_model", "animator")
 
 
 def home() -> Path:
@@ -114,8 +114,8 @@ def keep_character(name: str, file: Path | None) -> Path | None:
 
 def chosen() -> dict[str, str]:
     """Your choices, those you've made: `filmer` ("omni", "heygen", "import", or "none" for no avatar), the HeyGen
-    voice it films you in (`filmer_voice`), `narrator` ("elevenlabs", "modal", "kokoro", or "none" for no voice), and
-    Kokoro's voice (`kokoro_voice`)."""
+    voice it films you in (`filmer_voice`), `narrator` ("elevenlabs", "modal", "kokoro", "gemini", or "none" for no
+    voice), and Kokoro's voice (`kokoro_voice`) and Gemini's (`gemini_voice`)."""
     file = home() / "choices.json"
     return json.loads(file.read_text()) if file.exists() else {}
 

@@ -80,12 +80,15 @@ once (interactive), first which kind of video they want, then what that kind nee
     (a man), `bf_emma` and `bm_george` (British), `hf_alpha` and `hm_omega` (Hindi). Offer two or three for the
     video's language, and keep the one they pick with `me --kokoro-voice VOICE`. The first video downloads it
     (about 1 GB in all, a few minutes); after that a minute of narration takes well under a minute.
+  - **Gemini** (`gemini`), in their own Google Cloud project: one of Gemini's voices, kept with
+    `me --gemini-voice VOICE` (`Charon` in English, native Hindi ones such as `hi-in-tutor-11`). How it's said is
+    the run's `--narrator-option "style=..."`, in English. It reads the narration in one take.
   - **Their own voice**, cloned from a sample of them talking (`me --voice SAMPLE`: 3 to 10 seconds, clear), by
     ElevenLabs or their own voice API, as below.
 - **A silent product demo:** no avatar and no voice. The cards and each scene's text are captions, with music under
   them if they have some. Free, with no keys.
 
-Keep the kind with `me --filmer none` for a demo (no avatar), and `--narrator kokoro|elevenlabs|modal`, or
+Keep the kind with `me --filmer none` for a demo (no avatar), and `--narrator kokoro|gemini|elevenlabs|modal`, or
 `--narrator none` for a silent one. For an avatar video, ask:
 
 - **Who films their intro and outro**, from their photo:
@@ -183,7 +186,7 @@ makable-shorts new <runs>/<yyyy-mm-dd>-<slug> [--tone hype] [--language hi] [--p
 ```
 
 A new run takes the user's photo, music and voice from `me`, and the kind of video they chose: who films them (a
-demo's `intro` and `outro` are `card`) and who speaks (`narrator`, with `kokoro_voice`). A demo narrated by an API
+demo's `intro` and `outro` are `card`) and who speaks (`narrator`, with `kokoro_voice` or `gemini_voice`). A demo narrated by an API
 speaks in their voice sample (`narration_voice` `sample`).
 
 - `--tone` and `--language` from the request (friendly and English by default).

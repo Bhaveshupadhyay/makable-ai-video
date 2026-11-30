@@ -126,19 +126,19 @@ The skill (`skills/make-video/`, `/makable-shorts:make-video` in full) does what
 
 Each video's run folder goes in the repo too, in `.makable-shorts/runs/`, and keeps itself out of git (a `.gitignore` of its own), since its recordings and clips are big.
 
-**Your choices, and your keys.** The first time, the skill asks which kind of video you want, then who films your avatar (Gemini Omni in your own Google Cloud project, HeyGen, clips you film yourself, or no one, for a demo) and who speaks the narration (ElevenLabs, your own voice API on Modal, Kokoro, or no one), and keeps your answers:
+**Your choices, and your keys.** The first time, the skill asks which kind of video you want, then who films your avatar (Gemini Omni in your own Google Cloud project, HeyGen, clips you film yourself, or no one, for a demo) and who speaks the narration (ElevenLabs, your own voice API on Modal, Kokoro, Gemini, or no one), and keeps your answers:
 
 | | `makable-shorts me` |
 |---|---|
 | AI avatar video | `--filmer omni\|heygen\|import --narrator elevenlabs\|modal` |
-| Narrated demo | `--filmer none --narrator kokoro\|elevenlabs\|modal` |
+| Narrated demo | `--filmer none --narrator kokoro\|gemini\|elevenlabs\|modal` |
 | Silent demo | `--filmer none --narrator none` |
 
 Then `makable-shorts keys --open` writes the keys those need into `~/.config/makable-shorts/.env`, each with where to get it, and opens the file in your text editor: you paste the keys in there, never into the chat (`.env.example` lists them all; the environment wins over the files). Your own voice API needs none from you: `makable-shorts deploy-voice` deploys it to your Modal account and writes its address and key there itself. Your photo and music are `makable-shorts me --face PHOTO [--music FILE]`. A photo with its background removed works best with Omni, which films the setting the script describes.
 
 **Your own things** are kept in SHORTS_HOME, `~/.config/makable-shorts` unless that's set (`shorts/home.py`): your photo, music and voice (`me/`), who films you and who speaks (`choices.json`), the sites you've signed in to (`sites/`), your connected YouTube and Instagram accounts (`accounts/`), what your posted videos taught (`lessons.md`), a `.env`, and the notes on products whose code isn't where you make their videos (`products/<name>.md`). A new run takes a copy of your photo, music and voice from there (in its own `me/`), and your choices, unless it's given others, so changing yours later leaves the videos made before as they were. **The product's repo** holds the rest, in `.makable-shorts/`: its notes (`products/`, committed) and its videos (`runs/`, ignored).
 
-**Kinds, in run.json.** A demo's `intro` and `outro` are `card`, and a silent one's `narrator` is `none` (`makable-shorts new RUN --intro card --outro card --narrator none`, for one video). The cards are drawn by `assemble` (`shorts/cards.py`). The narrator says their lines too (`narration/intro.wav`, `outro.wav`), so a narrated demo's cards stay up while they're said, and a silent one's for as long as they take to read. `metadata.json`'s `containsSyntheticMedia`, for YouTube's "altered or synthetic content", is true for an avatar or a cloned voice, and false for Kokoro's voice or no voice.
+**Kinds, in run.json.** A demo's `intro` and `outro` are `card`, and a silent one's `narrator` is `none` (`makable-shorts new RUN --intro card --outro card --narrator none`, for one video). The cards are drawn by `assemble` (`shorts/cards.py`). The narrator says their lines too (`narration/intro.wav`, `outro.wav`), so a narrated demo's cards stay up while they're said, and a silent one's for as long as they take to read. `metadata.json`'s `containsSyntheticMedia`, for YouTube's "altered or synthetic content", is true for an avatar or a cloned voice, and false for Kokoro's or Gemini's voices or no voice.
 
 **The `makable-shorts` command** is `bin/makable-shorts`. The plugin puts it on Claude's PATH, not your shell's: in your own terminal, use it from a checkout of the repo (`export PATH="$PWD/bin:$PATH"` there), or ask Claude to run it. The first time it runs, it sets up its own Python environments with uv, in `~/.cache/makable-shorts/envs`, which takes a few minutes; it does again after an update changes its packages. It uses your uv if you have one, or else downloads its own into `~/.cache/makable-shorts/uv`, leaving your shell's profile alone. Its ffmpeg is one of those packages ([imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg)'s static build), and browser-use downloads Chromium when there's no Chrome, so it needs nothing installed by hand.
 
@@ -209,7 +209,7 @@ The stages share nothing but the video's **run folder**. Each reads the files th
 | `film-intro` | `intro/filmed.mp4` | the intro line, your photo | run.json's `intro`: Gemini Omni Flash or HeyGen (`shorts/filmers.py`), **about $1** |
 | `film-outro` | `outro/filmed.mp4` | the outro line, your photo | the same, in the intro's setting, **about $1** |
 | `take-voice` | `voice/avatar.wav` | the filmed intro | ffmpeg: the avatar's voice, for the narration |
-| `speak` | `narration/01.wav`, `02.wav`, … (and `intro.wav`, `outro.wav` for cards) | each scene's text, the avatar's voice | run.json's `narrator`: ElevenLabs, or your voice API on Modal (`shorts/speech_api.py`), or Kokoro (`shorts/voice.py`) |
+| `speak` | `narration/01.wav`, `02.wav`, … (and `intro.wav`, `outro.wav` for cards) | each scene's text, the avatar's voice | run.json's `narrator`: ElevenLabs, or your voice API on Modal (`shorts/speech_api.py`), or Kokoro or Gemini (`shorts/voice.py`) |
 | `assemble` | `final.mp4`, `metadata.json` | all of the above, music | ffmpeg + Pillow (`shorts/compose.py`, `shorts/captions.py`, and `shorts/cards.py` for a demo's cards) |
 
 **The script** (`script.json`) is made by no stage. Claude writes it, and it comes in with `makable-shorts import RUN script FILE`, which checks it first (`shorts/script.py`).
@@ -302,7 +302,7 @@ It's the Chrome browser-use records with (`shorts/signin.py`), so the profile su
 
 ## Who speaks the narration
 
-`speak` sends each scene to a text-to-speech API, in a voice cloned from the avatar's (or from your voice sample, in a demo), so the narration needs no GPU where the video is made. Or Kokoro speaks it on your own machine, for nothing (below). `makable-shorts me --narrator` says whose, for every run after (run.json's `narrator`):
+`speak` sends each scene to a text-to-speech API, in a voice cloned from the avatar's (or from your voice sample, in a demo), so the narration needs no GPU where the video is made. Or Kokoro speaks it on your own machine, for nothing, or Gemini, in a voice of its own (below). `makable-shorts me --narrator` says whose, for every run after (run.json's `narrator`):
 
 | | `elevenlabs` | `modal`: your own voice API |
 |---|---|---|
@@ -320,6 +320,12 @@ With OmniVoice, a scene can say how it's said, too: `[laughter]`, `[sigh]` or `[
 `kokoro` speaks the narration on your own machine's CPU, with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M): a small open text-to-speech model (82M parameters, Apache-2.0). It needs no key, no account and no GPU, and costs nothing. It can't clone a voice, so it's for demos without an avatar, in one of its own voices: run.json's `kokoro_voice` (`me --kokoro-voice`), or by default `af_heart` in English and `hf_alpha` in Hindi. Others: `am_michael`, `bf_emma`, `bm_george`, `hm_omega`, and the rest of [its list](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) for American and British English and Hindi. `narrator_options` takes its `speed` (1 by default).
 
 It lives in an environment of its own, with torch for the CPU, which `makable-shorts` makes the first time a run Kokoro narrates is made or spoken (about 1 GB, a few minutes). The model downloads from Hugging Face the first time it speaks (about 330 MB). After that, a Short's narration takes well under a minute: about 55 s of speech took 28 s on an M-series Mac.
+
+### Gemini, in your Google Cloud project
+
+`gemini` speaks the narration with Gemini's text to speech (`gemini-3.8-flash-tts`), in the Google Cloud project Omni uses: `GOOGLE_CLOUD_PROJECT`, signed in with `gcloud auth application-default login`. It clones nobody, and speaks in one of Gemini's own voices: run.json's `gemini_voice` (`me --gemini-voice`), or by default `Charon` in English and `hi-in-tutor-11`, a native Hindi voice, in Hindi. It has hundreds, most of one language each ([Google's guide](https://aistudio.google.com/docs/speech-generation)). `narrator_options` takes its `style`, how every line is said, in English: `--narrator-option "style=a seasoned storyteller, brisk pace with short pauses"`. It also takes `sharpen=true`, for a crisper, louder voice, and `max_pause=0.4`, which shortens any longer pause inside a scene's line to that many seconds.
+
+It reads the whole narration in one take, cut at its pauses into a file for each scene (`cuts` in `shorts/voice.py`): spoken alone, each line starts afresh, slower and in another tone. So when one line changes, all of it is spoken again, though a file you edited by hand is left as it is. If three takes in a row can't be cut (they're silent, or have fewer pauses than the lines need), it says so and speaks the lines one at a time, so their tone and pace may differ from one to the next. Listen to each new narration: Gemini says a line a little differently each time.
 
 ### Your own, on Modal (`makable-shorts deploy-voice`)
 

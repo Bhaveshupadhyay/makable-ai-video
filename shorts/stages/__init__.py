@@ -6,7 +6,7 @@
     take-voice      avatar-voice    the intro's voice, to speak the narration in (ffmpeg)
     cast            cast            an animated Short's characters, drawn (about 3 ¢ an image)
     stills          stills          and each shot's still, drawn with them (about 3 ¢ an image)
-    speak           narration       ElevenLabs, your own voice API, or Kokoro speaks each scene
+    speak           narration       ElevenLabs, your own voice API, Kokoro or Gemini speaks each scene
     animate         footage         each still animated, as long as its narration ($0.07 a second, with Omni)
     assemble        video           ffmpeg and Pillow: final.mp4 (with the cards, in a video without an avatar)
 

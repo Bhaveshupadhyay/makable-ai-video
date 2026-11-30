@@ -1,7 +1,7 @@
 """Tags in the narration: how a line is said, not only what's said. "[laughter] Think, a coconut and your skull!"
 
 OmniVoice performs a tag (you hear a laugh, not the word "laughter"). The captions show only the words, and a
-narrator that performs no tags (Chatterbox, ElevenLabs' models, Kokoro) gets the line without them, so it never reads
+narrator that performs no tags (Chatterbox, ElevenLabs' models, Kokoro, Gemini) gets the line without them, so it never reads
 one out. A tag is a lowercase word, or words joined by hyphens, in square brackets: other square brackets aren't
 touched.
 
