@@ -145,6 +145,7 @@ class Settings(BaseModel):
     # where the narration asks them to follow, on
     music_volume: float = Field(-27.0, le=0, allow_inf_nan=False)
     music_ending_volume: float = Field(-33.7, le=0, allow_inf_nan=False)
+    music_loop: bool = True  # looped under the whole video, or (False) played once from the start: a devotional Short's
     # a subscribe animation on a green screen, shown over the last scene (its call to follow) with the green taken out
     subscribe: str | None = None
     # the sound library the scenes' sound effects come from: a folder with sounds.json (shorts.sounds), your own

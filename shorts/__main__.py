@@ -586,6 +586,11 @@ def main() -> None:
         "--music-ending-volume", type=float, help="the music's volume from the last scene on, in dB (-33.7)"
     )
     setup.add_argument(
+        "--music-loop",
+        action=argparse.BooleanOptionalAction,
+        help="loop the music under the whole video, or play it once",
+    )
+    setup.add_argument(
         "--subscribe", help='a green-screen subscribe animation, shown over the last scene ("" for none)'
     )
     setup.add_argument(

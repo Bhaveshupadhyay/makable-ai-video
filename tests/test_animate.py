@@ -533,3 +533,36 @@ def test_a_music_level_must_be_a_finite_gain_of_zero_or_less(
             main()
     settings = animated.settings()  # run.json as it was, and still readable
     assert (settings.music_volume, settings.music_ending_volume) == (-27.0, -33.7)
+
+
+@needs_ffmpeg
+def test_a_devotional_short_plays_its_music_once_with_no_subscribe_animation(
+    animated: Run, drawn: list, animated_by: list, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from shorts.__main__ import main
+
+    from .test_compose import mean_volume
+
+    run_stage(animated, "cast")
+    run_stage(animated, "stills")
+    bring_in(animated, "narration", [speech(tmp_path / f"{n}.wav", 2, 300 + 100 * n) for n in (1, 2, 3)])
+    run_stage(animated, "animate")
+    quiet = STAGES["assemble"].plan(animated)
+
+    def new(*options: str) -> None:
+        monkeypatch.setattr("sys.argv", ["shorts", "new", str(animated.folder), *options])
+        main()
+
+    assert animated.settings().music_loop
+    new("--no-music-loop")
+    assert STAGES["assemble"].plan(animated) == quiet  # nothing to loop: the video is named as before
+    new("--music", str(speech(tmp_path / "music.wav", 2, tone=330)), "--music-volume", "-8.5", "--subscribe", "")
+    settings = animated.settings()
+    assert settings.music and not settings.music_loop and settings.subscribe is None
+    once = STAGES["assemble"].plan(animated)
+    new("--music-loop")
+    assert STAGES["assemble"].plan(animated) != once
+    new("--no-music-loop")
+    run_stage(animated, "assemble")
+    # each line is 2 s of a 2.33 s scene: in the gap after scene 1's the music is over, after the first 2 s
+    assert mean_volume(animated.path(FINAL), 2.2, 2.3) < -60

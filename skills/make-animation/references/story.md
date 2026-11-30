@@ -35,7 +35,7 @@ The shape:
    beam reaches the sky. Short shots, cut fast.
 4. **The meaning (the last two shots).** One line of what it means, or the boon given, said simply, tied back to the
    hook's second question: "इसीलिए शनिदेव की नज़रें आज भी झुकी रहती हैं।" Then ask for a comment the devotee
-   wants to write: "कमेंट में जय श्री गणेश ज़रूर लिखें।" The last shot can echo the first, so the video loops.
+   wants to write: "कमेंट में जय श्री गणेश ज़रूर लिखें।" No subscribe animation over it. The last shot can echo the first, so the video loops.
 
 About 60 seconds is the length the user wants for these: 150 to 160 words at the 2.4 words a second below, 12 to
 15 shots with H3 (`check-script` warns about the count and the length: expected here).
