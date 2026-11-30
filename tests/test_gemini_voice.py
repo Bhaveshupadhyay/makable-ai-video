@@ -9,8 +9,8 @@ import pytest
 from shorts.keys import needed
 from shorts.media import duration, ffmpeg, pauses
 from shorts.orchestrator import run_stage, status
-from shorts.run import Run
-from shorts.stages.base import CURRENT, STALE, NotReady
+from shorts.run import Run, narration_file
+from shorts.stages.base import CURRENT, EDITED, STALE, NotReady
 from shorts.voice import GeminiVoice, cuts
 
 from .conftest import needs_ffmpeg
@@ -47,6 +47,8 @@ def test_each_line_ends_at_its_own_pause_not_at_one_inside_it() -> None:
     quiet = [(0.0, 0.2), (2.2, 2.6), (4.6, 4.8), (6.8, 7.2), (9.2, 9.5)]
     assert cuts(LINES, quiet, 9.5) == [(0.2, 2.2), (2.6, 6.8), (7.2, 9.2)]
     assert cuts(["all"], quiet, 9.5) == [(0.2, 9.2)]
+    with pytest.raises(ValueError, match="silent"):
+        cuts(["all"], [(0.0, 1.0)], 1.0)
     with pytest.raises(ValueError, match="1 pauses, for 3 lines"):
         cuts(LINES, [(2.0, 2.4)], 8.0)
 
@@ -105,6 +107,20 @@ def test_lines_are_spoken_alone_if_no_take_can_be_cut(tmp_path: Path) -> None:
     assert [asked["contents"].parts[0].text for asked in client.asked[3:]] == LINES
 
 
+@needs_ffmpeg
+def test_a_silent_take_is_read_again_and_silence_is_never_saved(tmp_path: Path) -> None:
+    pytest.importorskip("google.genai")
+    silent = tmp_path / "silent.wav"
+    ffmpeg("-f", "lavfi", "-t", "1", "-i", "anullsrc=r=24000:cl=mono", silent)
+    spoken, out = take(tmp_path / "take.wav", 2).read_bytes(), tmp_path / "out.wav"
+    client = Client(silent.read_bytes(), spoken)
+    GeminiVoice(client=client).say_all(["aaaa"], [out])
+    assert len(client.asked) == 2 and duration(out) == pytest.approx(2, abs=0.1)
+    with pytest.raises(RuntimeError, match="Gemini spoke nothing"):
+        GeminiVoice(client=Client(*[silent.read_bytes()] * 4)).say_all(["aaaa"], [tmp_path / "none.wav"])
+    assert not (tmp_path / "none.wav").exists()
+
+
 def test_it_takes_only_a_style_and_says_when_theres_no_sound(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="max_pause, sharpen, style: not speed"):
         GeminiVoice(speed=1.1)
@@ -120,10 +136,11 @@ def test_it_takes_only_a_style_and_says_when_theres_no_sound(tmp_path: Path) -> 
 def test_a_run_gemini_narrates(card_run: Run, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
     spoken: list[list[str]] = []
 
-    def say_all(voice: GeminiVoice, lines: list[str], outs: list[Path]) -> None:
+    def say_all(voice: GeminiVoice, lines: list[str], outs: list[Path | None]) -> None:
         spoken.append(lines)
         for out in outs:
-            take(out, 1)
+            if out is not None:
+                take(out, 1 + len(spoken))
 
     monkeypatch.setattr(GeminiVoice, "say_all", say_all)
     settings = card_run.settings().model_copy(update={"narrator": "gemini", "narrator_options": {"style": "slow"}})
@@ -138,6 +155,16 @@ def test_a_run_gemini_narrates(card_run: Run, monkeypatch: pytest.MonkeyPatch) -
     card_run.path("script.json").write_text(written.model_dump_json())
     files = {entry.product: entry for entry in status(card_run)}["narration"].files
     assert set(files.values()) == {STALE}  # one line changed: all of it again, in one voice
+
+    mine = card_run.path(narration_file(0))  # edited by hand: the rest is spoken again around it
+    take(mine, 0.5)
+    edited = mine.read_bytes()
+    run_stage(card_run, "speak")
+    assert len(spoken[-1]) == 4 and mine.read_bytes() == edited  # all of it is read, but this isn't written over
+    files = {entry.product: entry for entry in status(card_run)}["narration"].files
+    assert files.pop(narration_file(0)) == EDITED and set(files.values()) == {CURRENT}
+    run_stage(card_run, "speak", force=True)
+    assert mine.read_bytes() != edited
     card_run.save_settings(settings.model_copy(update={"narrator_options": {"speed": 1.1}}))
     with pytest.raises(NotReady, match="Gemini's options are"):
         run_stage(card_run, "speak")

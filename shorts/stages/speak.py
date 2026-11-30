@@ -126,11 +126,14 @@ class Speak(Stage):
             if not voice.spoken(text).strip():  # only tags this narrator leaves out, say
                 raise NotReady(f"{what(path)} has nothing for {voice.name} to say: {text!r}")
         try:
-            if isinstance(voice, GeminiVoice):  # one take of all of it, so all its files are written
+            if isinstance(
+                voice, GeminiVoice
+            ):  # one take of all of it, but only the files asked for: not one edited by hand
                 for path, text in due:
-                    print(f"{what(path)}: {text}")
+                    if path in paths:
+                        print(f"{what(path)}: {text}")
                 with contextlib.ExitStack() as files:
-                    outs = [files.enter_context(writing(run.path(path))) for path, _ in due]
+                    outs = [files.enter_context(writing(run.path(path))) if path in paths else None for path, _ in due]
                     voice.say_all([text for _, text in due], outs)
             else:
                 for path, text in due:

@@ -157,10 +157,12 @@ def cuts(lines: list[str], quiet: list[tuple[float, float]], length: float) -> l
         length: How long the take is.
 
     Raises:
-        ValueError: The take has fewer pauses than there are lines to end at them.
+        ValueError: The take is silent, or has fewer pauses than there are lines to end at them.
     """
     start = quiet[0][1] if quiet and quiet[0][0] < 0.05 else 0.0
     end = quiet[-1][0] if quiet and quiet[-1][1] > length - 0.05 else length
+    if end <= start:
+        raise ValueError("the take is silent")
     inner = [(one, two) for one, two in quiet if one > start and two < end]
     if len(inner) < len(lines) - 1:
         raise ValueError(f"the take has {len(inner)} pauses, for {len(lines)} lines")
@@ -355,9 +357,9 @@ class GeminiVoice:
         """`text` as Gemini reads it: without tags, which are OmniVoice's, and with `pronounce`'s words."""
         return respelled(without(text), self.pronounce)
 
-    def say_all(self, lines: list[str], outs: list[Path]) -> None:
-        """Speaks `lines` in one take, and saves each to its own file of `outs`, as WAV, without the pauses between them
-        (`assemble` has its own). If no take has enough pauses to cut it at, it speaks them one at a time.
+    def say_all(self, lines: list[str], outs: list[Path | None]) -> None:
+        """Speaks `lines` in one take, and saves each to its own file of `outs` (None: it's read, but not saved), as WAV,
+        without the pauses between them (`assemble` has its own). If no take has enough pauses to cut it at, it speaks them one at a time.
 
         Raises:
             ValueError, RuntimeError: as `say`.
@@ -373,13 +375,21 @@ class GeminiVoice:
                     continue
                 take = self.sharpened(take, Path(work) / "sharp.wav")
                 for (start, end), out in zip(found, outs, strict=True):
+                    if out is None:
+                        continue
                     start, end = max(start - CUT_ROOM, 0.0), min(end + CUT_ROOM, length)
                     self.shortened(take, out, "-ss", f"{start:.3f}", "-to", f"{end:.3f}")
                 return
         print("No take could be cut into its lines: speaking them one at a time")
         with tempfile.TemporaryDirectory() as work:
             for line, out in zip(lines, outs, strict=True):
+                if out is None:
+                    continue
                 said = self.say(line, Path(work) / "line.wav")
+                try:
+                    cuts([line], pauses(said), duration(said))
+                except ValueError as problem:
+                    raise RuntimeError(f"Gemini spoke nothing ({problem}): {line!r}") from problem
                 self.shortened(self.sharpened(said, Path(work) / "sharp.wav"), out)
 
     def sharpened(self, take: Path, out: Path) -> Path:
