@@ -7,6 +7,7 @@ on GPUs: `speech_api`), so nothing here needs a GPU. The sample is the avatar's 
 CPU, about as fast as it talks, and costs nothing: it needs the `kokoro` extra.
 """
 
+import math
 import re
 import shutil
 import tempfile
@@ -277,7 +278,15 @@ GEMINI_VOICES = {"en": "Charon", "hi": "hi-in-tutor-11"}
 GEMINI_LANGUAGES = {"en": "en-US", "hi": "hi-IN"}  # what it calls the language a script is in
 PAUSE_WEIGHT = 0.5  # how much likelier a longer pause is to end a line (`cuts`), up to LONG_PAUSE seconds
 LONG_PAUSE = 0.8
-CUT_ROOM = 0.05  # seconds of the pause kept on each side of a line, so no sound's start or end is lost
+CUT_ROOM = 0.03  # seconds of the pause kept on each side of a line, so no sound's start or end is lost
+# What `sharpen` does to a take: less low, muddy sound and more treble, evened out, as loud as YouTube plays, peaks limited.
+# No filter changes how long it is, so the take's cuts stay right.
+SHARPER = (
+    "highpass=f=80,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1:g=4,highshelf=f=7500:g=3,"
+    "acompressor=threshold=-22dB:ratio=4:attack=5:release=100:makeup=6,loudnorm=I=-13:TP=-1:LRA=5,aresample=48000,"
+    "volume=3dB,alimiter=limit=0.85:level=0:attack=3:release=60"
+)
+GEMINI_OPTIONS = {"style", "sharpen", "max_pause"}
 GEMINI_TAKES = 3  # how many times it's asked for a line, when it answers with no sound
 
 
@@ -307,20 +316,31 @@ class GeminiVoice:
             model: The model that speaks.
             client: A `google.genai.Client` (a test's); by default, Omni's (`filmers.omni_client`), when the first
                 scene is spoken.
-            settings: Only `style`: how every line is said, in English ("a seasoned storyteller, brisk pace").
+            settings: `style`, how every line is said, in English ("a seasoned storyteller, brisk pace"); `sharpen`,
+                whether the sound is made crisper and louder (SHARPER); and `max_pause`, the longest pause inside a
+                line, in seconds (longer ones are shortened to it).
 
         Raises:
-            ValueError: A setting that isn't `style`.
+            ValueError: A setting that isn't one of these, or isn't a value it takes.
         """
-        others = sorted(settings.keys() - {"style"})
+        others = sorted(settings.keys() - GEMINI_OPTIONS)
         if others:
-            raise ValueError(f"Gemini takes one option, style: not {', '.join(others)}")
+            raise ValueError(f"Gemini's options are {', '.join(sorted(GEMINI_OPTIONS))}: not {', '.join(others)}")
+        sharpen, max_pause = settings.get("sharpen", False), settings.get("max_pause")
+        if not isinstance(sharpen, bool):
+            raise ValueError(f"Gemini's sharpen is true or false: not {sharpen}")
+        if max_pause is not None and (
+            isinstance(max_pause, (bool, str)) or not math.isfinite(max_pause) or max_pause <= 0
+        ):
+            raise ValueError(f"Gemini's max_pause is seconds, above 0: not {max_pause}")
         self.voice = voice or GEMINI_VOICES[language]
         self.language = language
         self.pronounce = pronounce or {}
         self.model = model
         self.client = client
         self.style = str(settings.get("style", ""))
+        self.sharpen = sharpen
+        self.max_pause = max_pause
 
     @property
     def name(self) -> str:
@@ -328,8 +348,8 @@ class GeminiVoice:
 
     @property
     def settings(self) -> str:
-        """The model, the voice, the language and the style, for naming what's spoken with them."""
-        return repr(("gemini", self.model, self.voice, self.language, self.style))
+        """The model, the voice, the language and the options, for naming what's spoken with them."""
+        return repr(("gemini", self.model, self.voice, self.language, self.style, self.sharpen, self.max_pause))
 
     def spoken(self, text: str) -> str:
         """`text` as Gemini reads it: without tags, which are OmniVoice's, and with `pronounce`'s words."""
@@ -351,13 +371,32 @@ class GeminiVoice:
                 except ValueError as problem:
                     print(f"Reading it again: {problem}")
                     continue
+                take = self.sharpened(take, Path(work) / "sharp.wav")
                 for (start, end), out in zip(found, outs, strict=True):
                     start, end = max(start - CUT_ROOM, 0.0), min(end + CUT_ROOM, length)
-                    ffmpeg("-i", take, "-ss", f"{start:.3f}", "-to", f"{end:.3f}", out)
+                    self.shortened(take, out, "-ss", f"{start:.3f}", "-to", f"{end:.3f}")
                 return
         print("No take could be cut into its lines: speaking them one at a time")
-        for line, out in zip(lines, outs, strict=True):
-            self.say(line, out)
+        with tempfile.TemporaryDirectory() as work:
+            for line, out in zip(lines, outs, strict=True):
+                said = self.say(line, Path(work) / "line.wav")
+                self.shortened(self.sharpened(said, Path(work) / "sharp.wav"), out)
+
+    def sharpened(self, take: Path, out: Path) -> Path:
+        """`take` made crisper and louder, with `sharpen`: or as it is."""
+        if not self.sharpen:
+            return take
+        ffmpeg("-i", take, "-af", SHARPER, "-ac", "1", out)
+        return out
+
+    def shortened(self, take: Path, out: Path, *stretch: str) -> None:
+        """Saves `take` (or a stretch of it, as ffmpeg's options say) to `out`, with its pauses no longer than
+        `max_pause`."""
+        # (it keeps stop_duration of a pause, and stop_silence more: half of it each)
+        longest = f"{self.max_pause / 2:g}" if self.max_pause else ""
+        short = f"silenceremove=stop_periods=-1:stop_duration={longest}:stop_silence={longest}:stop_threshold=-36dB"
+        # (the stretch before -i: after it, ffmpeg would take it from the sound with its pauses already shortened)
+        ffmpeg(*stretch, "-i", take, *(("-af", f"{short}:detection=rms") if longest else ()), out)
 
     def say(self, text: str, out: Path) -> Path:
         """Speaks `text` in its voice, and saves it as WAV.

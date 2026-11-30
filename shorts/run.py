@@ -132,7 +132,7 @@ class Settings(BaseModel):
     kokoro_voice: str | None = None  # Kokoro's voice, such as "am_michael" (None: its own for the language, voice.py)
     gemini_voice: str | None = None  # Gemini's voice, such as "Charon" (None: its own for the language, voice.py)
     narrator_model: str | None = None  # the API's model (None: its own, NARRATOR_MODELS'): "chatterbox", say
-    # the API's voice_settings (OmniVoice's speed, say), or Gemini's style
+    # the API's voice_settings (OmniVoice's speed, say), or Gemini's: style, sharpen, max_pause
     narrator_options: dict[str, float | bool | str] = {}
     pronounce: dict[str, str] | None = None  # words the narrator says wrong, respelled: the product's name, say
     reference_text: str | None = None  # what's said in the voice sample, for OmniVoice (None: Whisper hears it)

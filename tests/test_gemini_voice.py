@@ -74,6 +74,29 @@ def test_one_take_is_cut_into_its_lines(tmp_path: Path) -> None:
 
 
 @needs_ffmpeg
+def test_pauses_are_shortened_and_the_sound_is_sharpened(tmp_path: Path) -> None:
+    pytest.importorskip("google.genai")
+    sound = take(tmp_path / "take.wav", 2, 0.5, 2, 0.8, 2).read_bytes()
+    plain, sharp = tmp_path / "plain.wav", tmp_path / "sharp.wav"
+    GeminiVoice(client=Client(sound)).say_all(["aaaa"], [plain])
+    GeminiVoice(client=Client(sound), sharpen=True, max_pause=0.2).say_all(["aaaa"], [sharp])
+    assert duration(plain) == pytest.approx(7.3, abs=0.1)
+    assert all(end - start < 0.35 for start, end in pauses(sharp)) and duration(sharp) == pytest.approx(6.4, abs=0.25)
+    assert sharp.read_bytes() != plain.read_bytes()
+
+
+@needs_ffmpeg
+def test_shortening_a_pause_in_one_line_never_moves_the_next_lines_cut(tmp_path: Path) -> None:
+    pytest.importorskip("google.genai")
+    # the first line has a pause of its own, longer than max_pause; the last is the only one 1 s long
+    sound = take(tmp_path / "take.wav", 2, 0.5, 2, 0.8, 3, 0.8, 1).read_bytes()
+    outs = [tmp_path / f"{number}.wav" for number in range(3)]
+    voice = GeminiVoice(client=Client(sound), sharpen=True, max_pause=0.2)
+    voice.say_all(["aaaaaaaa", "bbbbbb", "cc"], outs)
+    assert [duration(out) for out in outs] == pytest.approx([4.25, 3.05, 1.05], abs=0.15)
+
+
+@needs_ffmpeg
 def test_lines_are_spoken_alone_if_no_take_can_be_cut(tmp_path: Path) -> None:
     pytest.importorskip("google.genai")
     whole = take(tmp_path / "take.wav", 3).read_bytes()
@@ -83,8 +106,11 @@ def test_lines_are_spoken_alone_if_no_take_can_be_cut(tmp_path: Path) -> None:
 
 
 def test_it_takes_only_a_style_and_says_when_theres_no_sound(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="one option, style: not speed"):
+    with pytest.raises(ValueError, match="max_pause, sharpen, style: not speed"):
         GeminiVoice(speed=1.1)
+    for wrong in ({"sharpen": "yes"}, {"max_pause": 0.0}, {"max_pause": "short"}, {"max_pause": float("nan")}):
+        with pytest.raises(ValueError, match="Gemini's (sharpen|max_pause) is"):
+            GeminiVoice(**wrong)
     pytest.importorskip("google.genai")
     with pytest.raises(RuntimeError, match="Gemini spoke nothing"):
         GeminiVoice(client=Client(None, None, None)).say("aaaa", tmp_path / "out.wav")
@@ -113,7 +139,7 @@ def test_a_run_gemini_narrates(card_run: Run, monkeypatch: pytest.MonkeyPatch) -
     files = {entry.product: entry for entry in status(card_run)}["narration"].files
     assert set(files.values()) == {STALE}  # one line changed: all of it again, in one voice
     card_run.save_settings(settings.model_copy(update={"narrator_options": {"speed": 1.1}}))
-    with pytest.raises(NotReady, match="Gemini takes one option"):
+    with pytest.raises(NotReady, match="Gemini's options are"):
         run_stage(card_run, "speak")
 
 
