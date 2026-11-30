@@ -160,7 +160,6 @@ class Assemble(Stage):
         # (and the music's volumes, when there's music)
         tagged += (("music", settings.music_volume, settings.music_ending_volume),) if settings.music else ()
         # (and that it plays once: a video whose music loops is named as before)
-        tagged += ("realistic",) if settings.realistic else ()
         tagged += ("music once",) if settings.music and not settings.music_loop else ()
         # (and how loud the sound effects are, when there are any)
         tagged += (("sounds", settings.sounds_volume),) if "the sound library" in files else ()
@@ -339,8 +338,8 @@ class Assemble(Stage):
             "title": script.title,
             "description": script.description,
             # YouTube asks for this when AI makes a real person appear to say something: an avatar of you, or a voice
-            # cloned from yours (Kokoro's and Gemini's voices aren't anyone's), or makes pictures that look filmed (`realistic`).
-            "containsSyntheticMedia": avatar or cloned or settings.realistic,
+            # cloned from yours. Kokoro's and Gemini's voices aren't anyone's.
+            "containsSyntheticMedia": avatar or cloned,
             "seconds": round(seconds, 2),
             "kind": settings.kind,  # for the insights to compare demos with animated Shorts
             **({"hook": script.hook} if script.hook else {}),

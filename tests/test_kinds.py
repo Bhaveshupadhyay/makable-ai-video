@@ -141,9 +141,6 @@ def test_kokoro_speaks_the_cards_and_the_scenes(card_run: Run, monkeypatch: pyte
     ]
     assert run_all(card_run)
     assert json.loads(card_run.path(METADATA).read_text())["containsSyntheticMedia"] is False
-    card_run.save_settings(card_run.settings().model_copy(update={"realistic": True}))  # pictures that look filmed
-    assert run_all(card_run)
-    assert json.loads(card_run.path(METADATA).read_text())["containsSyntheticMedia"] is True
 
     card_run.save_settings(card_run.settings().model_copy(update={"kokoro_voice": "am_michael"}))
     entries = {entry.product: entry for entry in status(card_run)}
