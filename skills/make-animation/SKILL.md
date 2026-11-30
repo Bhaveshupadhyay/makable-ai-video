@@ -1,6 +1,6 @@
 ---
 name: make-animation
-description: Makes an animated Short (3D-style animation: a fact, a "what if" question, or a story from the Hindu scriptures) for YouTube Shorts and Instagram Reels. It designs consistent characters, draws each shot, animates it with Omni or MiniMax H3 and narrates it in your cloned voice. Use when the user asks for an animated video, an explainer, a "what happens if" Short, a mythology or devotional Short (Krishna, Shiva, Hanuman, the Puranas), or a video that isn't about their product.
+description: Makes an animated Short (a fact or a "what if" question in 3D-style animation, or a story from the Hindu scriptures in a realistic, live-action film look) for YouTube Shorts and Instagram Reels. It designs consistent characters, draws each shot, animates it with Omni or MiniMax H3 and narrates it in your cloned voice. Use when the user asks for an animated video, an explainer, a "what happens if" Short, a mythology or devotional Short (Krishna, Shiva, Hanuman, the Puranas), or a video that isn't about their product.
 argument-hint: "[topic or question] [--language hi] [--tone hype] [--yes] [--paid]"
 allowed-tools: Read, Write, Edit, Glob, Bash(makable-shorts *), Bash(ffprobe *), WebSearch
 ---
@@ -62,7 +62,7 @@ The image model and Omni need `GOOGLE_CLOUD_PROJECT` and Google Cloud's sign-in,
 ## 2. The topic
 
 Take it from the request. If the user asks for ideas, suggest three in the channel's style, and let them pick.
-If they ask for a look (glossy, the cutaway "Blender" look, or the devotional look for a story from the
+If they ask for a look (glossy, the cutaway "Blender" look, or the devotional look, live-action and never a cartoon, for a story from the
 scriptures), take its style sentence from [references/shots.md](references/shots.md)'s ready-made styles.
 
 A story from the scriptures (Dhruva, Prahlada, Hanuman, Shiva…) is told differently from a fact: one moment of

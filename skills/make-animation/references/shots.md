@@ -40,20 +40,22 @@ Use one when the user names it, or asks for that look in other words.
   most (stray rocks in the sky, a blob of a splash). With H3, give those shots an `end_still` that shows where the
   water or the sand ends up. Omni takes no last frame, so with Omni say that end state in the motion instead ("…
   and settles, the water still and level with the brim").
-- **Devotional** (also "mythology", "bhakti", "like those AI Bhagwan / Mahadev / Krishna Shorts", "AI 3D animation"
-  of a story from the scriptures): an animated-feature look, with big-eyed stylised sages, gods and children, deep
-  teal sky and sea against saffron and gold, and divine light. It isn't a Blender render: it's drawn and animated
-  by AI, like every other style here.
+- **Devotional** (also "mythology", "bhakti", "like those AI Bhagwan / Mahadev / Krishna Shorts"): a live-action
+  epic film's look, with real-looking people, places, cloth and light. Never a cartoon or a 3D animated film (the
+  user's choice, 2026-11-30, in place of the big-eyed animated-feature look): never write "animated", "3D",
+  "stylised", "big eyes", "soft", "glossy" or "chubby" in a style, a look, a still or a motion.
 
-  > High-end 3D animated feature film still, Indian devotional mythology: stylised characters with big expressive
-  > eyes and soft rounded features, richly detailed glossy skin, hair and fabric, subsurface-scattered skin,
-  > cinematic rim light, vivid saturated colours with deep teal-blue skies and sea against warm saffron, gold and
-  > orange, glowing divine golden light with soft sparkles and volumetric god rays, shallow depth of field, crisp
-  > sharp detail
+  > Photorealistic still from a big-budget live-action Indian mythological epic film, 35mm anamorphic lens: real
+  > human faces and natural adult or child proportions, real skin texture, real silk, fur and hammered gold, natural
+  > sunlight and dramatic cinematic light, rich warm colour grade, volumetric god rays, shallow depth of field, crisp
+  > detail, not a cartoon, not animated, not a 3D render
+
+  A still or a sheet that looks like a 3D render or a family cartoon (big eyes, smooth plastic skin) fails: draw it
+  again. Nobody has a real actor's face.
 
   Add the setting to the style when the whole Short happens in one place ("…, a rocky seashore under a stormy
-  sky"), so the backgrounds match. Tested on H3 (2026-11-28): faces, beads and tilak held through 4.5 s clips at
-  720p. 720p was sharper than 480p for this look, but these are made at 480p, H3's default, by the user's
+  sky"), so the backgrounds match. What H3 did below was tested on the earlier animated look (2026-11-28): faces,
+  beads and tilak held through 4.5 s clips at 720p. 720p was sharper than 480p for this look, but these are made at 480p, H3's default, by the user's
   choice (2026-11-28); `new --animator-model 720` when a Short needs the detail.
 
   - **The shots:** close-ups of faces carry these Shorts: a sage's tears, a child's eyes opening, a god's calm
