@@ -115,6 +115,9 @@ Write `script.json` as [references/script.md](references/script.md) says, with t
   (`text`, with emotion tags if the narrator performs them), its `caption` (Hinglish for a Hindi line, numbers in
   digits), its footage name (`shot-01`, …), and its `shot`: the `still`, the `motion`, who's in it, whether it
   `follows` the shot before, and with H3 an `end_still` where the shot must end exactly;
+- each scene's `sounds`, if `makable-shorts me` shows a sound library: a background sound under a shot whose place
+  has one, and a hit, a shimmer or a conch on its moment, about one every 4 seconds in all, as
+  [references/sounds.md](references/sounds.md) says. Read the library's `sounds.json` first: use only its names;
 - three versions of the opening line in `hooks` (`H1`, `H2`, `H3`), the one used in `hook`, and each one's kind in
   `hook_kinds`: three different kinds of hook from `/make-video`'s
   [hooks.md](../make-video/references/hooks.md). Say which kind each is when you show the script;
@@ -128,7 +131,7 @@ makable-shorts check-script RUN drafts/script.json
 makable-shorts import RUN script drafts/script.json
 ```
 
-Show the user the storyboard: each shot's narration, still and motion, as a short list (interactive). Then show
+Show the user the storyboard: each shot's narration, still, motion and sounds, as a short list (interactive). Then show
 them every image's prompt word for word, and what it's drawn from: `makable-shorts prompts RUN --stills`. Nothing
 is drawn until they approve both.
 
@@ -220,6 +223,7 @@ last scene is cut off at the end of the video.
 
 - the video (`final.mp4`), and how long it is;
 - whether the subscribe animation is in it (`me --subscribe`), and if not, that it can be;
+- the sound effects, if it has them: how many, and any moment that wanted a sound the library doesn't have;
 - what it cost: the images (count × the image model's price), and the seconds animated × the animator's rate
   ($0.07 with Omni; about $0.02 with H3 at 480p, $0.025 at 720p);
 - the title, `metadata.json`'s `title` copied exactly, and the description (with the fact's source). The

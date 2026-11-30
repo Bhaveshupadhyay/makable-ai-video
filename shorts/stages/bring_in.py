@@ -47,6 +47,7 @@ from ..run import (
     writing,
 )
 from ..script import Script, check, recording_length
+from ..sounds import Library
 from .base import NotReady, Stage, execute, read_script
 from .record import RecordFootage
 
@@ -137,7 +138,13 @@ def check_script(run: Run, script: Script) -> tuple[list[str], list[str]]:
     narrator = "" if silent else settings.narration_model if settings.narrator in NARRATOR_MODELS else settings.narrator
     animated = settings.kind == "animated"  # its footage is drawn from the script, not recorded first
     lengths, timed = ({}, set()) if animated else footage_lengths(run)
-    return check(
+    sounds, unreadable = None, None  # the sound library the scenes' sound effects come from
+    if settings.sounds and any(scene.sounds for scene in script.scenes):
+        try:
+            sounds = Library.load(run.resolve(settings.sounds))
+        except (FileNotFoundError, ValueError) as problem:
+            unreadable = f"run.json's sound library can't be read ({problem}): fix it, or new RUN --sounds FOLDER"
+    errors, warnings = check(
         script,
         lengths,
         timed,
@@ -148,7 +155,13 @@ def check_script(run: Run, script: Script) -> tuple[list[str], list[str]]:
         kind=settings.kind,
         intro=settings.intro != "none",
         animator=settings.animator,
+        sounds=sounds,
+        music=settings.music is not None,
     )
+    if unreadable:  # in place of the warning that there's no library
+        warnings = [warning for warning in warnings if "no sound library" not in warning]
+        errors.append(unreadable)
+    return errors, warnings
 
 
 def fetched(run: Run, file: str | Path) -> Path:
