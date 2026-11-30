@@ -138,3 +138,18 @@ def speech_span(path: Path, noise_db: int = -35, min_silence: float = 0.25) -> t
     begin = silences[0][1] if silences and silences[0][0] <= 0.05 else 0.0
     end = silences[-1][0] if silences and silences[-1][1] >= total - 0.05 else total
     return (begin, end) if end > begin else (0.0, total)
+
+
+def pauses(path: Path, *, below: float = -38.0, shortest: float = 0.12) -> list[tuple[float, float]]:
+    """The stretches of a recording, at least `shortest` seconds each, quieter than `below` dB: (start, end), in
+    seconds."""
+    command = [executable(), "-hide_banner", "-nostats", "-i", str(path), "-af",
+               f"silencedetect=n={below}dB:d={shortest}", "-f", "null", "-"]  # fmt: skip
+    result = subprocess.run(command, capture_output=True, text=True)
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg can't read {path}: {result.stderr.strip()}")
+    starts = [float(found) for found in re.findall(r"silence_start: (-?[\d.]+)", result.stderr)]
+    ends = [float(found) for found in re.findall(r"silence_end: ([\d.]+)", result.stderr)]
+    if len(ends) < len(starts):  # it's quiet to the end
+        ends.append(duration(path))
+    return [(max(start, 0.0), end) for start, end in zip(starts, ends, strict=True)]

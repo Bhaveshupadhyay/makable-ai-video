@@ -53,7 +53,7 @@ Run `makable-shorts me`. If it shows no `images` or `animator` line, ask once (i
 Keep them with `makable-shorts me --image-model MODEL --animator omni|h3|import`. The narrator is the same choice as
 for `/make-video` (`me --narrator`), and so is their voice sample (`me --voice`). An animated Short has no avatar,
 so an API narrates in their own voice, from the sample. If they have neither, Kokoro (`--narrator kokoro`) speaks
-for free, or `none` gives captions only. With `--yes`, if anything isn't chosen, stop and say so. H3 can speak
+for free, Gemini (`--narrator gemini`, `--gemini-voice`) speaks in one of its own voices in their Google Cloud project, or `none` gives captions only. With `--yes`, if anything isn't chosen, stop and say so. H3 can speak
 too, but never let it narrate: the narrator speaks in the user's cloned voice, and H3 is asked for no speech.
 
 The image model and Omni need `GOOGLE_CLOUD_PROJECT` and Google Cloud's sign-in, as `/make-video`'s step 1 sets up

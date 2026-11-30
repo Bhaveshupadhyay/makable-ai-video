@@ -1,5 +1,5 @@
 """The narrator's voice: a text-to-speech API speaks each scene (`ApiVoice`), in a voice cloned from a sample, or
-Kokoro does, on this machine, in a voice of its own (`KokoroVoice`).
+Kokoro does, on this machine, in a voice of its own (`KokoroVoice`), or Gemini, in one of its own (`GeminiVoice`).
 
 The API is ElevenLabs, or the voice API on your own Modal account (services/voice, with OmniVoice and Chatterbox
 on GPUs: `speech_api`), so nothing here needs a GPU. The sample is the avatar's voice, taken from the intro
@@ -10,9 +10,13 @@ CPU, about as fast as it talks, and costs nothing: it needs the `kokoro` extra.
 import re
 import shutil
 import tempfile
+import unicodedata
 from pathlib import Path
+from typing import Any
 
-from .media import duration, ffmpeg
+from .images import patiently
+from .media import duration, ffmpeg, pauses
+from .run import GEMINI_TTS
 from .tags import TAG, for_model, without
 
 
@@ -138,6 +142,61 @@ class ApiVoice:
             self.voice_id = None
 
 
+def cuts(lines: list[str], quiet: list[tuple[float, float]], length: float) -> list[tuple[float, float]]:
+    """Where each of `lines` is in a recording of all of them, read in one take: (start, end), in seconds, without the
+    pauses between them.
+
+    A line ends at a pause. Which one is worked out from how long each line is (a take says about as many letters a
+    second all through), and from how long the pause is: a longer one is likelier to end a line. A line given the wrong
+    pause starts or ends a few words off, but no word is cut: the lines one after another are still the whole take.
+
+    Args:
+        lines: What's said, in order.
+        quiet: The take's pauses (`media.pauses`).
+        length: How long the take is.
+
+    Raises:
+        ValueError: The take has fewer pauses than there are lines to end at them.
+    """
+    start = quiet[0][1] if quiet and quiet[0][0] < 0.05 else 0.0
+    end = quiet[-1][0] if quiet and quiet[-1][1] > length - 0.05 else length
+    inner = [(one, two) for one, two in quiet if one > start and two < end]
+    if len(inner) < len(lines) - 1:
+        raise ValueError(f"the take has {len(inner)} pauses, for {len(lines)} lines")
+    # how long it has talked by each pause, without the pauses: before the first one, 0, and after the last, all of it
+    talked = [one - start - sum(b - a for a, b in inner[:number]) for number, (one, _) in enumerate(inner)]
+    whole = end - start - sum(two - one for one, two in inner)
+    sizes = [len(re.sub(r"[\W_]", "", unicodedata.normalize("NFC", line))) or 1 for line in lines]
+    due = [whole * size / sum(sizes) for size in sizes]
+
+    def off(number: int, seconds: float) -> float:
+        """How unlikely line `number` is to last `seconds`."""
+        return (seconds - due[number]) ** 2 / due[number]
+
+    # the likeliest way to end the lines so far, for each pause the last of them may end at: (cost, the pauses)
+    best: dict[int, tuple[float, tuple[int, ...]]] = {-1: (0.0, ())}
+    for number in range(len(lines) - 1):
+        found = {}
+        for pause in range(number, len(inner)):
+            bonus = PAUSE_WEIGHT * min(inner[pause][1] - inner[pause][0], LONG_PAUSE)
+            ways = [
+                (cost + off(number, talked[pause] - (talked[last] if last >= 0 else 0.0)) - bonus, (*taken, pause))
+                for last, (cost, taken) in best.items()
+                if last < pause
+            ]
+            if ways:
+                found[pause] = min(ways)
+        best = found
+    last_line = len(lines) - 1
+    _, taken = min(
+        (cost + off(last_line, whole - (talked[last] if last >= 0 else 0.0)), taken)
+        for last, (cost, taken) in best.items()
+    )
+    ends = [inner[pause] for pause in taken]
+    starts = [start, *(two for _, two in ends)]
+    return list(zip(starts, [*(one for one, _ in ends), end], strict=True))
+
+
 KOKORO = "hexgrad/Kokoro-82M"  # its weights, on Hugging Face: downloaded once, the first time it speaks
 KOKORO_VOICES = {"en": "af_heart", "hi": "hf_alpha"}  # its voice for each language, unless run.json names another
 # What each of its voices speaks, by the voice's first letter: af_heart is American English, bm_george British
@@ -210,6 +269,146 @@ class KokoroVoice:
 
     def close(self) -> None:
         """Nothing to let go of: the model is on this machine."""
+
+
+# Its voice for each language, unless run.json names another: it has hundreds, most of one language each, in one of its
+# regions' accents ("hi-in-storyteller-5"). 30 speak any language ("Charon").
+GEMINI_VOICES = {"en": "Charon", "hi": "hi-in-tutor-11"}
+GEMINI_LANGUAGES = {"en": "en-US", "hi": "hi-IN"}  # what it calls the language a script is in
+PAUSE_WEIGHT = 0.5  # how much likelier a longer pause is to end a line (`cuts`), up to LONG_PAUSE seconds
+LONG_PAUSE = 0.8
+CUT_ROOM = 0.05  # seconds of the pause kept on each side of a line, so no sound's start or end is lost
+GEMINI_TAKES = 3  # how many times it's asked for a line, when it answers with no sound
+
+
+class GeminiVoice:
+    """The narrator: Gemini's text to speech, in one of its own voices (it clones nobody's), in the Google Cloud project
+    Omni uses (GOOGLE_CLOUD_PROJECT).
+
+    It reads the whole narration in one take, cut at its pauses (`say_all`): a line at a time, it starts each one afresh,
+    slower and in another tone. What it speaks is named by the model, the voice and the style, as `ApiVoice`'s is by its
+    settings.
+    """
+
+    def __init__(
+        self,
+        voice: str | None = None,
+        language: str = "en",
+        pronounce: dict[str, str] | None = None,
+        model: str = GEMINI_TTS,
+        client: Any = None,
+        **settings: float | bool | str,
+    ) -> None:
+        """
+        Args:
+            voice: One of Gemini's voices, such as "Charon" (None: GEMINI_VOICES' for the language).
+            language: What it speaks: one of GEMINI_LANGUAGES'.
+            pronounce: Words it says wrong, spelled the way they're said, as for `ApiVoice`.
+            model: The model that speaks.
+            client: A `google.genai.Client` (a test's); by default, Omni's (`filmers.omni_client`), when the first
+                scene is spoken.
+            settings: Only `style`: how every line is said, in English ("a seasoned storyteller, brisk pace").
+
+        Raises:
+            ValueError: A setting that isn't `style`.
+        """
+        others = sorted(settings.keys() - {"style"})
+        if others:
+            raise ValueError(f"Gemini takes one option, style: not {', '.join(others)}")
+        self.voice = voice or GEMINI_VOICES[language]
+        self.language = language
+        self.pronounce = pronounce or {}
+        self.model = model
+        self.client = client
+        self.style = str(settings.get("style", ""))
+
+    @property
+    def name(self) -> str:
+        return "Gemini"
+
+    @property
+    def settings(self) -> str:
+        """The model, the voice, the language and the style, for naming what's spoken with them."""
+        return repr(("gemini", self.model, self.voice, self.language, self.style))
+
+    def spoken(self, text: str) -> str:
+        """`text` as Gemini reads it: without tags, which are OmniVoice's, and with `pronounce`'s words."""
+        return respelled(without(text), self.pronounce)
+
+    def say_all(self, lines: list[str], outs: list[Path]) -> None:
+        """Speaks `lines` in one take, and saves each to its own file of `outs`, as WAV, without the pauses between them
+        (`assemble` has its own). If no take has enough pauses to cut it at, it speaks them one at a time.
+
+        Raises:
+            ValueError, RuntimeError: as `say`.
+        """
+        with tempfile.TemporaryDirectory() as work:
+            for _ in range(GEMINI_TAKES):
+                take = self.say("\n".join(" ".join(line.split()) for line in lines), Path(work) / "take.wav")
+                length = duration(take)
+                try:
+                    found = cuts([self.spoken(line) for line in lines], pauses(take), length)
+                except ValueError as problem:
+                    print(f"Reading it again: {problem}")
+                    continue
+                for (start, end), out in zip(found, outs, strict=True):
+                    start, end = max(start - CUT_ROOM, 0.0), min(end + CUT_ROOM, length)
+                    ffmpeg("-i", take, "-ss", f"{start:.3f}", "-to", f"{end:.3f}", out)
+                return
+        print("No take could be cut into its lines: speaking them one at a time")
+        for line, out in zip(lines, outs, strict=True):
+            self.say(line, out)
+
+    def say(self, text: str, out: Path) -> Path:
+        """Speaks `text` in its voice, and saves it as WAV.
+
+        Raises:
+            ValueError: GOOGLE_CLOUD_PROJECT isn't set, or Google Cloud isn't signed in to.
+            RuntimeError: Gemini refused, or answered with no sound.
+        """
+        from google.auth.exceptions import DefaultCredentialsError
+        from google.genai import errors, types
+
+        if self.client is None:
+            from .filmers import omni_client
+
+            self.client = omni_client()
+        part = types.Part(
+            text=self.spoken(text),
+            speech_metadata=types.SpeechMetadata(style=self.style) if self.style else None,
+        )
+        voice = types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=self.voice))
+        config = types.GenerateContentConfig(
+            response_modalities=["AUDIO"],
+            speech_config=types.SpeechConfig(language_code=GEMINI_LANGUAGES[self.language], voice_config=voice),
+        )
+        contents = types.Content(role="user", parts=[part])
+        reason: Any = None
+        for _ in range(GEMINI_TAKES):
+            try:
+                answer = patiently(
+                    lambda: self.client.models.generate_content(model=self.model, contents=contents, config=config)
+                )
+            except DefaultCredentialsError as error:
+                raise ValueError(
+                    "Sign in to Google Cloud once, for Gemini: gcloud auth application-default login"
+                ) from error
+            except errors.APIError as error:
+                raise RuntimeError(f"Gemini: {error}") from error
+            found = answer.candidates[0] if answer.candidates else None
+            reason = found.finish_reason if found else answer.prompt_feedback
+            for piece in (found.content.parts or []) if found and found.content else []:
+                data = piece.inline_data.data if piece.inline_data else None
+                if data:
+                    with tempfile.TemporaryDirectory() as work:
+                        speech = Path(work) / "speech.wav"  # a WAV file, which the 3.8 models answer with
+                        speech.write_bytes(data)
+                        ffmpeg("-i", speech, "-ac", "1", out)
+                    return out
+        raise RuntimeError(f"Gemini spoke nothing ({reason}): {text!r}")
+
+    def close(self) -> None:
+        """Nothing to let go of: no voice is made."""
 
 
 def espeak_data() -> None:

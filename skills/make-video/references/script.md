@@ -149,7 +149,7 @@ The captions show only the words, and the tags don't count toward the scene's le
 - **Never in a filmed intro or outro line** (Omni, HeyGen or your own clip): the avatar would say them out
   loud. A title card's or an end card's line is spoken by the narrator, so a tag works there.
 - **Never a line of only tags:** the captions need its words.
-- **Only with OmniVoice.** Chatterbox, ElevenLabs and Kokoro are given the line without its tags, so none of
+- **Only with OmniVoice.** Chatterbox, ElevenLabs, Kokoro and Gemini are given the line without its tags, so none of
   them reads one out, but you won't hear them either.
 - Only the tags above: `check-script` says any other is an error, since OmniVoice would read it out.
 

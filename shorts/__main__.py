@@ -2,7 +2,8 @@
 
     python -m shorts me [--face PHOTO] [--music FILE] [--voice FILE]   your own files, kept for every video
                 [--filmer omni|heygen|import|none] [--filmer-voice ID]   and your choices: who films you (none: no
-                [--narrator elevenlabs|modal|kokoro|none] [--kokoro-voice VOICE]   avatar), and who speaks (none: no voice)
+                [--narrator elevenlabs|modal|kokoro|gemini|none]   avatar), and who speaks (none: no voice)
+                [--kokoro-voice VOICE] [--gemini-voice VOICE]   in which of its own voices
                                                (in SHORTS_HOME, ~/.config/makable-shorts: see shorts/home.py),
                                                the products' notes, where run folders go, and the keys you need
     python -m shorts keys [--open]             a line in SHORTS_HOME's .env for each key your choices need, for
@@ -86,7 +87,7 @@ from .stages.animate import choose as choose_take
 from .stages.animate import compare, image_prompts, more_takes, prompts
 from .stages.bring_in import PRODUCTS as IMPORTABLE
 from .stages.bring_in import check_script
-from .voice import KOKORO_VOICES
+from .voice import GEMINI_VOICES, KOKORO_VOICES
 
 WINDOW = "the browser's window, WIDTHxHEIGHT: 720x1280 gets a site's phone layout, 1280x800 its desktop one"
 
@@ -182,6 +183,7 @@ NARRATED_BY = {
     "elevenlabs": "ElevenLabs",
     "modal": "your own voice API, on Modal",
     "kokoro": "Kokoro, on this machine, for nothing",
+    "gemini": "Gemini, in your Google Cloud project",
     "none": "no one: no voice, the captions say it",
 }
 ANIMATED_BY = {
@@ -216,6 +218,7 @@ def show_me(args: argparse.Namespace) -> None:
         "filmer_voice": args.filmer_voice,
         "narrator": args.narrator,
         "kokoro_voice": args.kokoro_voice,
+        "gemini_voice": args.gemini_voice,
         "image_model": args.image_model,
         "animator": args.animator,
     }
@@ -232,8 +235,8 @@ def show_me(args: argparse.Namespace) -> None:
             f", in its voice {voice}" if voice else f": pick its voice ({COMMAND} voices, then me --filmer-voice ID)"
         )
     narrated = NARRATED_BY[narrator] if narrator else f"(not chosen: {COMMAND} me --narrator {'|'.join(NARRATED_BY)})"
-    if narrator == "kokoro":
-        voice = choices.get("kokoro_voice")
+    if narrator in ("kokoro", "gemini"):
+        voice = choices.get(f"{narrator}_voice")
         narrated += f", in its voice {voice}" if voice else ", in its own voice for the video's language"
     elif narrator in ("elevenlabs", "modal"):
         narrated += ", in your voice sample's" if filmer == "none" else ", in your avatar's voice"
@@ -264,7 +267,7 @@ def show_me(args: argparse.Namespace) -> None:
     print(f"  {'keys':10} set: {', '.join(key for key in keys if key not in unset) or 'none'}")
     where = f" (in {env_file()}: `{COMMAND} keys --open` adds their lines)" if unset else ""
     print(f"  {'':10} not set: {', '.join(unset) or 'none'}{where}")
-    if filmer == "omni":
+    if filmer == "omni" or narrator == "gemini":
         signed = "signed in" if google_signed_in() else "not signed in: gcloud auth application-default login"
         print(f"  {'google':10} {signed}")
 
@@ -286,6 +289,7 @@ def show_keys(args: argparse.Namespace) -> None:
     if set(UNASKED) & set(empty):
         print(f"`{COMMAND} deploy-voice` deploys your voice API to Modal, and sets {' and '.join(UNASKED)}")
     on_google = "omni" in (choices.get("filmer"), choices.get("animator")) or "image_model" in choices
+    on_google = on_google or choices.get("narrator") == "gemini"
     if on_google and not google_signed_in():
         print(
             "Google Cloud has no sign-in here yet: sign in once, in a terminal, with gcloud auth application-default login"
@@ -581,9 +585,12 @@ def main() -> None:
         "--outro", choices=[*FILMERS, "import", "card", "none"], help="who films the outro, a card, or none"
     )
     setup.add_argument("--filmer-voice", help=f"the filmer's voice, for HeyGen: a voice_id ({COMMAND} voices)")
-    setup.add_argument("--narrator", choices=[*NARRATOR_MODELS, "kokoro", "import", "none"], help="who speaks, or none")
+    setup.add_argument(
+        "--narrator", choices=[*NARRATOR_MODELS, "kokoro", "gemini", "import", "none"], help="who speaks, or none"
+    )
     setup.add_argument("--narration-voice", choices=["intro", "sample"], help="the intro's voice, or --voice's")
     setup.add_argument("--kokoro-voice", help=f"Kokoro's voice: {', '.join(KOKORO_VOICES.values())}, am_michael, ...")
+    setup.add_argument("--gemini-voice", help=f"Gemini's voice: {', '.join(GEMINI_VOICES.values())}, ...")
     models = ", ".join(f"{model!r} on {narrator}" for narrator, model in NARRATOR_MODELS.items())
     setup.add_argument("--narrator-model", help=f"the voice API's model, if not its own ({models})")
     setup.add_argument("--narrator-option", type=option, action="append", metavar="KEY=VALUE")
@@ -605,6 +612,7 @@ def main() -> None:
     me.add_argument("--filmer-voice", metavar="ID", help=f"HeyGen's voice to film you in ({COMMAND} voices)")
     me.add_argument("--narrator", choices=NARRATED_BY, help="who speaks the narration, or none")
     me.add_argument("--kokoro-voice", metavar="VOICE", help='Kokoro\'s voice, such as am_michael ("" for its own)')
+    me.add_argument("--gemini-voice", metavar="VOICE", help='Gemini\'s voice, such as Charon ("" for its own)')
     me.add_argument("--image-model", choices=IMAGE_MODELS, help="what draws an animated Short's characters and stills")
     me.add_argument("--animator", choices=ANIMATED_BY, help="who animates an animated Short's stills")
     me.add_argument(

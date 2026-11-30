@@ -251,7 +251,7 @@ class Assemble(Stage):
             "title": script.title,
             "description": script.description,
             # YouTube asks for this when AI makes a real person appear to say something: an avatar of you, or a voice
-            # cloned from yours. Kokoro's voices aren't anyone's.
+            # cloned from yours. Kokoro's and Gemini's voices aren't anyone's.
             "containsSyntheticMedia": avatar or cloned,
             "seconds": round(seconds, 2),
             "kind": settings.kind,  # for the insights to compare demos with animated Shorts

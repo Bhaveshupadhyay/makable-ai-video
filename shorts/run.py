@@ -103,6 +103,7 @@ def narration_file(index: int) -> str:
 # The model each narrator's API speaks with, unless run.json's narrator_model names another. They clone a voice: the
 # avatar's, or yours.
 NARRATOR_MODELS = {"modal": "omnivoice", "elevenlabs": "eleven_multilingual_v2"}
+GEMINI_TTS = "gemini-3.8-flash-tts"  # Gemini's, which speaks in voices of its own
 
 
 class Settings(BaseModel):
@@ -122,14 +123,17 @@ class Settings(BaseModel):
     outro: Literal["omni", "heygen", "import", "card", "none"] = "omni"
     filmer_voice: str | None = None  # the voice the filmer gives you, for one that takes one: HeyGen's voice_id
     # Who speaks narration/*.wav: a text-to-speech API (shorts.speech_api: ElevenLabs, or the voice API on your own
-    # Modal account), Kokoro on this machine (free, in a voice of its own: kokoro_voice), or you bring it in. Or
+    # Modal account), Kokoro on this machine (free, in a voice of its own: kokoro_voice), Gemini in your Google Cloud
+    # project (in one of its own: gemini_voice), or you bring it in. Or
     # nobody: a video with no voice, whose scenes are read in the captions. An API speaks in the voice of the person
     # in the intro (voice/avatar.wav), or of the `voice` sample, with narration_voice "sample".
-    narrator: Literal["modal", "elevenlabs", "kokoro", "import", "none"] = "modal"
+    narrator: Literal["modal", "elevenlabs", "kokoro", "gemini", "import", "none"] = "modal"
     narration_voice: Literal["intro", "sample"] = "intro"
     kokoro_voice: str | None = None  # Kokoro's voice, such as "am_michael" (None: its own for the language, voice.py)
+    gemini_voice: str | None = None  # Gemini's voice, such as "Charon" (None: its own for the language, voice.py)
     narrator_model: str | None = None  # the API's model (None: its own, NARRATOR_MODELS'): "chatterbox", say
-    narrator_options: dict[str, float | bool | str] = {}  # the API's voice_settings: OmniVoice's speed, say
+    # the API's voice_settings (OmniVoice's speed, say), or Gemini's style
+    narrator_options: dict[str, float | bool | str] = {}
     pronounce: dict[str, str] | None = None  # words the narrator says wrong, respelled: the product's name, say
     reference_text: str | None = None  # what's said in the voice sample, for OmniVoice (None: Whisper hears it)
     # Your own files, `python -m shorts me`'s for a new run unless it's given others (shorts.home):
@@ -158,7 +162,7 @@ class Settings(BaseModel):
     @property
     def narration_model(self) -> str:
         """The model the narrator speaks with: narrator_model, or its API's own."""
-        return self.narrator_model or NARRATOR_MODELS.get(self.narrator, "")
+        return self.narrator_model or {**NARRATOR_MODELS, "gemini": GEMINI_TTS}.get(self.narrator, "")
 
     @model_validator(mode="before")
     @classmethod
@@ -270,7 +274,7 @@ class Run:
         if "filmer" in choices:  # no one: no avatar, but cards
             filmed = "card" if choices["filmer"] == "none" else choices["filmer"]
             yours |= {"intro": filmed, "outro": filmed}
-        kept = ("filmer_voice", "narrator", "kokoro_voice", "image_model", "animator")
+        kept = ("filmer_voice", "narrator", "kokoro_voice", "gemini_voice", "image_model", "animator")
         yours |= {name: choices[name] for name in kept if name in choices}
         if choices.get("filmer") == "none" and choices.get("narrator") in NARRATOR_MODELS:
             yours["narration_voice"] = "sample"  # there's no avatar to take a voice from: it's yours
