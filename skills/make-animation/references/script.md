@@ -51,6 +51,11 @@ or outro: the video opens on its first shot and ends on its last.
   words as `hooks[hook]`.
 - **`shot`:** `still`, `motion`, `characters` (by name), `follows` (true when it continues the shot before, in the
   same place), and `end_still` (only for a model that takes a last frame: H3, not Omni). See [shots.md](shots.md).
+- **`animator`** in a shot: who animates that shot alone, if not the run's animator (`"omni-1.2"` in an H3 run).
+  For a devotional Short made with H3, set it on every shot with **open sky** behind or around the character: H3 fills
+  the sky with specks, leaves or wisps at 480p and 720p, whatever the words (four tests of one still, 2026-11-30),
+  and Omni left it clean. Omni's clips are 4, 6 or 8 s at $0.07 a second, so keep those lines under 5.5 s (about 13 words),
+  and use no more than five such shots. It takes no `end_still`.
 - **`intro_line`** and **`outro_line`** stay empty: the hook is shot 1's text, and the sign-off is the last shot's.
 - **`sounds`:** the scene's sound effects from the user's sound library (`{"sound": "fire", "under": true}`,
   `{"sound": "sub-boom", "at": "क्रोध"}`), as [sounds.md](sounds.md) says. Leave it out when there's no library.

@@ -292,6 +292,27 @@ def shots(run: Run, settings: Settings) -> list[tuple[str, Path, Path | None, st
     return found
 
 
+def shot_takes(run: Run, settings: Settings) -> dict[str, str]:
+    """The take each shot's footage is made with: the script's own for that shot (`animator`), or else run.json's.
+
+    Raises:
+        NotReady: A shot names an animator, or a version of one, that there isn't.
+    """
+    usual, found = take_name(settings.animator, settings.animator_model), {}
+    for scene in storyboard(run).scenes:
+        named = scene.shot.animator if scene.shot else None
+        try:
+            if named:
+                take(named)  # it's one there is
+                animator, _, version = named.partition("-")
+                found[scene.footage] = take_name(animator, version or None)
+            else:
+                found[scene.footage] = usual
+        except ValueError as problem:
+            raise NotReady(f"{scene.footage}'s animator: {problem}") from problem
+    return found
+
+
 def note_picks(run: Run, picks: dict[str, str]) -> None:
     """Notes which take each shot's footage is (picks.json), for the insights to compare models by."""
     file = run.path(PICKS)
@@ -359,18 +380,20 @@ class Animate(Stage):
 
     def plan(self, run: Run) -> dict[str, str]:
         settings = run.settings()
-        name = take_name(settings.animator, settings.animator_model)
-        return {footage_file(clip[0]): clip_source(name, *clip[1:]) for clip in shots(run, settings)}
+        names = shot_takes(run, settings)
+        return {footage_file(clip[0]): clip_source(names[clip[0]], *clip[1:]) for clip in shots(run, settings)}
 
     def make(self, run: Run, paths: list[str]) -> None:
         settings = run.settings()
-        name = take_name(settings.animator, settings.animator_model)
+        names = shot_takes(run, settings)
         made = [clip for clip in shots(run, settings) if footage_file(clip[0]) in paths]
-        animate_take(run, name, made, name)
-        for shot, *_ in made:
-            with writing(run.path(footage_file(shot))) as out:
-                shutil.copyfile(run.path(animation_file(name, shot)), out)
-            note_picks(run, {shot: name})
+        for name in dict.fromkeys(names[shot] for shot, *_ in made):  # each animator's shots, in order
+            its = [clip for clip in made if names[clip[0]] == name]
+            animate_take(run, name, its, name)
+            for shot, *_ in its:
+                with writing(run.path(footage_file(shot))) as out:
+                    shutil.copyfile(run.path(animation_file(name, shot)), out)
+                note_picks(run, {shot: name})
 
 
 def more_takes(run: Run, names: list[str], copies: int = 1) -> list[str]:

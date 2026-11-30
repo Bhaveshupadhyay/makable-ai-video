@@ -42,6 +42,8 @@ class Shot(BaseModel):
     # What the last frame shows, for a model that takes one: so the shot ends exactly there. Omni takes only a first
     # frame, so with it this is left out.
     end_still: str | None = None
+    # Who animates this shot alone, if not run.json's animator: a take's name ("omni", "omni-1.2", "h3-720")
+    animator: str | None = None
 
 
 class Cue(BaseModel):
