@@ -7,9 +7,13 @@ on GPUs: `speech_api`), so nothing here needs a GPU. The sample is the avatar's 
 CPU, about as fast as it talks, and costs nothing: it needs the `kokoro` extra.
 """
 
+import difflib
+import json
 import math
+import os
 import re
 import shutil
+import subprocess
 import tempfile
 import unicodedata
 from pathlib import Path
@@ -200,6 +204,98 @@ def cuts(lines: list[str], quiet: list[tuple[float, float]], length: float) -> l
     return list(zip(starts, [*(one for one, _ in ends), end], strict=True))
 
 
+def letters(text: str) -> str:
+    """`text`'s letters and marks alone, for comparing what's written with what's heard."""
+    return re.sub(r"[\W_]", "", unicodedata.normalize("NFC", text).lower())
+
+
+def cuts_by_words(
+    lines: list[str], words: list[tuple[str, float, float]], quiet: list[tuple[float, float]], length: float
+) -> list[tuple[float, float]]:
+    """Where each of `lines` is in a recording of all of them, as `cuts` says, from the words heard in it.
+
+    What was heard is matched to what's written letter by letter (a word is often spelled another way), and a line
+    starts at the word its first letters match. It ends at the pause before that word, if there's one near it, or else
+    just where the word starts, so a line the narrator ran into the next is still cut between the right words.
+
+    Args:
+        lines: What's said, in order.
+        words: The words heard: (word, start, end), in seconds.
+        quiet: The take's pauses (`media.pauses`).
+        length: How long the take is.
+
+    Raises:
+        ValueError: The take is silent, or too little of what was heard is what's written.
+    """
+    if not words:
+        raise ValueError("no words were heard in the take")
+    start = quiet[0][1] if quiet and quiet[0][0] < 0.05 else 0.0
+    end = quiet[-1][0] if quiet and quiet[-1][1] > length - 0.05 else length
+    if end <= start:
+        raise ValueError("the take is silent")
+    written = [letters(line) for line in lines]
+    heard = [letters(word) for word, _, _ in words]
+    owner = [number for number, word in enumerate(heard) for _ in word]  # the word each letter heard is in
+    blocks = difflib.SequenceMatcher(None, "".join(written), "".join(heard), autojunk=False).get_matching_blocks()
+    if sum(block.size for block in blocks) < HEARD * len("".join(written)):
+        raise ValueError("what was heard isn't what's written")
+    match = {block.a + offset: block.b + offset for block in blocks for offset in range(block.size)}
+
+    found, at, last = [], 0, 0
+    for line in written[:-1]:
+        at += len(line)
+        # the first letter of the next line that was heard, taken back to its line's start if it's a little way in
+        near = next((letter for letter in range(at, at + NEAR) if letter in match), None)
+        if near is None:
+            raise ValueError("a line's first words weren't heard")
+        place = max(match[near] - (near - at), 0)
+        word = owner[min(place, len(owner) - 1)]
+        if word and place - owner.index(word) > len(heard[word]) / 2:  # it's nearer the next word's start
+            word = min(word + 1, len(words) - 1)
+        if word <= last:
+            raise ValueError("a line has no words of its own")
+        last, said = word, words[word][1]
+        pause = min(
+            (gap for gap in quiet if gap[0] - CUT_NEAR <= said <= gap[1] + CUT_NEAR and gap[0] > start and gap[1] < end),
+            key=lambda gap: abs((gap[0] + gap[1]) / 2 - said),
+            default=(said, said),
+        )
+        found.append(pause)
+    starts = [start, *(two for _, two in found)]
+    ends = [*(one for one, _ in found), end]
+    if any(two <= one for one, two in zip(starts, ends, strict=True)):
+        raise ValueError("a line has no length")
+    return list(zip(starts, ends, strict=True))
+
+
+def cut_room(number: int, found: list[tuple[float, float]]) -> tuple[float, float]:
+    """The seconds to keep before and after line `number`: CUT_ROOM, but never into the line beside it."""
+    start, end = found[number]
+    before = (start - found[number - 1][1]) / 2 if number else CUT_ROOM
+    after = (found[number + 1][0] - end) / 2 if number + 1 < len(found) else CUT_ROOM
+    return min(before, CUT_ROOM), min(after, CUT_ROOM)
+
+
+def heard_words(take: Path, language: str) -> list[tuple[str, float, float]]:
+    """The words said in `take`, and when (`shorts.words`, in its own environment).
+
+    Raises:
+        ValueError: There's no such environment here, or it couldn't hear them.
+    """
+    python = os.environ.get("SHORTS_WORDS_PYTHON")
+    if not python:
+        raise ValueError("SHORTS_WORDS_PYTHON isn't set")
+    with tempfile.TemporaryDirectory() as work:
+        sound = Path(work) / "take.wav"
+        ffmpeg("-i", take, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", sound)
+        result = subprocess.run(
+            [python, "-m", "shorts.words", str(sound), language], capture_output=True, text=True, timeout=1800
+        )
+    if result.returncode != 0:
+        raise ValueError(f"Whisper failed: {(result.stderr.strip().splitlines() or ['no reason given'])[-1]}")
+    return [(word, start, end) for word, start, end in json.loads(result.stdout.strip().splitlines()[-1])]
+
+
 KOKORO = "hexgrad/Kokoro-82M"  # its weights, on Hugging Face: downloaded once, the first time it speaks
 KOKORO_VOICES = {"en": "af_heart", "hi": "hf_alpha"}  # its voice for each language, unless run.json names another
 # What each of its voices speaks, by the voice's first letter: af_heart is American English, bm_george British
@@ -280,6 +376,9 @@ GEMINI_VOICES = {"en": "Charon", "hi": "hi-in-tutor-11"}
 GEMINI_LANGUAGES = {"en": "en-US", "hi": "hi-IN"}  # what it calls the language a script is in
 PAUSE_WEIGHT = 0.5  # how much likelier a longer pause is to end a line (`cuts`), up to LONG_PAUSE seconds
 LONG_PAUSE = 0.8
+HEARD = 0.6  # how much of what's written Whisper must have heard, to cut by its words (`cuts_by_words`)
+NEAR = 8  # letters of a line to look for the first one that was heard in
+CUT_NEAR = 0.25  # seconds between a word's start and a pause that counts as the one before it
 CUT_ROOM = 0.03  # seconds of the pause kept on each side of a line, so no sound's start or end is lost
 # What `sharpen` does to a take: less low, muddy sound and more treble, evened out, as loud as YouTube plays, peaks limited.
 # No filter changes how long it is, so the take's cuts stay right.
@@ -296,7 +395,7 @@ class GeminiVoice:
     """The narrator: Gemini's text to speech, in one of its own voices (it clones nobody's), in the Google Cloud project
     Omni uses (GOOGLE_CLOUD_PROJECT).
 
-    It reads the whole narration in one take, cut at its pauses (`say_all`): a line at a time, it starts each one afresh,
+    It reads the whole narration in one take, cut into its lines by the words heard in it (`say_all`): a line at a time, it starts each one afresh,
     slower and in another tone. What it speaks is named by the model, the voice and the style, as `ApiVoice`'s is by its
     settings.
     """
@@ -369,15 +468,16 @@ class GeminiVoice:
                 take = self.say("\n".join(" ".join(line.split()) for line in lines), Path(work) / "take.wav")
                 length = duration(take)
                 try:
-                    found = cuts([self.spoken(line) for line in lines], pauses(take), length)
+                    found = self.cut(lines, take, length)
                 except ValueError as problem:
                     print(f"Reading it again: {problem}")
                     continue
                 take = self.sharpened(take, Path(work) / "sharp.wav")
-                for (start, end), out in zip(found, outs, strict=True):
+                for number, ((start, end), out) in enumerate(zip(found, outs, strict=True)):
                     if out is None:
                         continue
-                    start, end = max(start - CUT_ROOM, 0.0), min(end + CUT_ROOM, length)
+                    before, after = cut_room(number, found)
+                    start, end = max(start - before, 0.0), min(end + after, length)
                     self.shortened(take, out, "-ss", f"{start:.3f}", "-to", f"{end:.3f}")
                 return
         print("No take could be cut into its lines: speaking them one at a time")
@@ -387,6 +487,16 @@ class GeminiVoice:
                     continue
                 said = self.heard(line, Path(work) / "line.wav")
                 self.shortened(self.sharpened(said, Path(work) / "sharp.wav"), out)
+
+    def cut(self, lines: list[str], take: Path, length: float) -> list[tuple[float, float]]:
+        """Where each line is in `take`: from the words heard in it, or if they can't be, from its pauses."""
+        said, quiet = [self.spoken(line) for line in lines], pauses(take)
+        if len(lines) > 1:
+            try:
+                return cuts_by_words(said, heard_words(take, self.language), quiet, length)
+            except (ValueError, OSError, subprocess.TimeoutExpired) as problem:
+                print(f"Cutting the narration at its pauses, since its words can't be found: {problem}")
+        return cuts(said, quiet, length)
 
     def heard(self, line: str, out: Path) -> Path:
         """Speaks one line alone, again if it comes back silent: RuntimeError if it always does."""
