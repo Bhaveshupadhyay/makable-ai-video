@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Animated Shorts demo</title>
+<!-- Counts the visit in Google Analytics (page path /animated/, event demo_link_open), then goes on to the post.
+     Add ?test to try it without counting, or ?ga_debug to see the event in GA's DebugView. -->
+<script>
+// The post this link opens.
+const POST = 'https://x.com/TechnoStrange/status/2126641536905712060';
+
+let gone = false;
+function go() { if (!gone) { gone = true; location.replace(POST); } }
+
+if (/[?&]test\b/.test(location.search)) go();
+else {
+  setTimeout(go, 1500);   // never wait longer than this for Analytics
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-Q0E4QCE9SW', /[?&]ga_debug\b/.test(location.search) ? {debug_mode: true} : {});
+  gtag('event', 'demo_link_open', {event_callback: go});
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=G-Q0E4QCE9SW';
+  s.onerror = go;         // an ad blocker: go straight on
+  document.head.append(s);
+}
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://x.com/TechnoStrange/status/2126641536905712060"></noscript>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07070a;color:#f5f3ef;font:16px/1.6 system-ui,sans-serif}a{color:#ff9b3d}</style>
+</head>
+<body>
+<p>Opening the videos… <a href="https://x.com/TechnoStrange/status/2126641536905712060">Open them now</a></p>
+</body>
+</html>
