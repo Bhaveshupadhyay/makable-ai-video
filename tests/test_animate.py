@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from shorts.animators import ANIMATORS, H3_SECONDS, clip_seconds, motion_prompt
+from shorts.animators import ANIMATORS, H3_SECONDS, clip_seconds
 from shorts.media import duration
 from shorts.orchestrator import run_all, run_stage, status
 from shorts.run import FINAL, Run, Settings
 from shorts.script import Character, Scene, Script, Shot
 from shorts.stages import STAGES, producer
-from shorts.stages.animate import choose, compare, image_prompts, more_takes, prompts
+from shorts.stages.animate import choose, compare, image_prompts, more_takes, prompts, shots
 from shorts.stages.assemble import Assemble
 from shorts.stages.base import CURRENT, EDITED, STALE, NotReady, states
 from shorts.stages.bring_in import bring_in
@@ -543,8 +543,6 @@ def test_h3_sends_its_key_only_over_https(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def test_an_end_still_the_script_no_longer_asks_for_isnt_used(animated: Run, drawn: list, tmp_path: Path) -> None:
-    from shorts.stages.animate import shots
-
     animated.save_settings(animated.settings().model_copy(update={"animator": "h3"}))
     run_stage(animated, "cast")
     run_stage(animated, "stills")
@@ -619,5 +617,24 @@ def test_a_devotional_shorts_clips_play_faster_than_real_time(
     run_stage(animated, "animate")
     parts = Assemble().parts(animated, animated.settings(), animated.script(), tmp_path)
     assert [round(part.speed, 1) for part in parts] == [1.3, 1.3, 1.2]  # 3 s clips over 2.35 s, and 4 s over 3.35 s
-    assert "operated, never locked off" in motion_prompt("S", "M", cinematic=True)
-    assert "exactly as drawn" in motion_prompt("S", "M")
+    again = animated.script()
+    again.scenes[1].footage = "shot-01"  # it goes on from where the first scene's faster stretch ended
+    parts = Assemble().parts(animated, animated.settings(), again, tmp_path)
+    assert parts[0].end is not None and parts[1].start == pytest.approx(parts[0].end)
+    silent = animated.settings().model_copy(update={"narrator": "none"})
+    parts = Assemble().parts(animated, silent, animated.script(), tmp_path)
+    assert all(part.speed > 1 for part in parts)
+
+
+def test_a_devotional_shorts_clips_are_asked_for_as_film_takes(
+    animated: Run, drawn: list, animated_by: list, tmp_path: Path
+) -> None:
+    run_stage(animated, "cast")
+    run_stage(animated, "stills")
+    settings = animated.settings().model_copy(update={"narrator": "none"})  # (so the shots need no narration)
+    for format, rule in (("", "exactly as drawn"), ("devotional", "operated, never locked off")):
+        script = storyboard()
+        script.format = format
+        (tmp_path / "script.json").write_text(script.model_dump_json())
+        bring_in(animated, "script", [tmp_path / "script.json"])
+        assert all(rule in prompt for _, _, _, prompt, _ in shots(animated, settings))

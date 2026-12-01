@@ -156,7 +156,7 @@ What the video model does with the still, in one action, and the camera's move:
 - the camera's move named: "tilts up", "tracks down with it", "slow push in", "holds still";
 - the end state said: where it stops is where the next shot picks up.
 
-The clip is 4 to 8 seconds with Omni, 3 to 6.5 with H3: one action, two at most. H3 is at its best at 5 seconds
+The clip is 3 to 8 seconds with Omni, 3 to 6.5 with H3: one action, two at most. H3 is at its best at 5 seconds
 or less: a short clip is made far quicker than a long one (about a minute for 4.5 s at 480p, several times that for
 15 s) and drifts less. So with H3, about 5 seconds a shot, 6 to 8 shots for a 30-second Short, joined one after
 another. Split anything longer into two shots, each with a still of its own.

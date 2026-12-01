@@ -46,7 +46,7 @@ or outro: the video opens on its first shot and ends on its last.
   (Hindi in Latin letters: "agar pachchees meter oonche ped se ek nariyal…"), word for word with `text` and with
   no tags, unless the user wants Devanagari. **Numbers are always digits in a caption**, whatever words the narrator
   says them in: "25 meter" (not "pachchees meter"), "80 kilometer prati ghante", "1.5-2 kilo". `new --captions-at bottom` puts the captions low in the frame.
-- **`text`:** what's said over the shot, 10 to 19 words with Omni (4 to 8 seconds), 7 to 15 with H3 (3 to 6.5), with tags as `/make-video`'s
+- **`text`:** what's said over the shot, 7 to 19 words with Omni (3 to 8 seconds), 7 to 15 with H3 (3 to 6.5), with tags as `/make-video`'s
   [script.md](../../make-video/references/script.md) describes them. The first scene's text is the hook: the same
   words as `hooks[hook]`.
 - **`shot`:** `still`, `motion`, `characters` (by name), `follows` (true when it continues the shot before, in the
@@ -72,10 +72,10 @@ Errors (the video can't be made):
 - a sound the library doesn't have, a sound landing on a word its scene doesn't say, or at seconds outside it.
 
 Warnings (it can be made, but may not look or sound right):
-- a shot said in under 4 or over 8 seconds with Omni, or under 3 or over 6.5 with H3: it won't fit a clip;
+- a shot said in under 3 or over 8 seconds with Omni, or under 3 or over 6.5 with H3: it won't fit a clip;
 - fewer than 4 or more than 6 shots with Omni, or than 6 or 8 with H3; or narration far from 30 seconds;
 - in a devotional Short instead: fewer than 17 or more than 25 shots, fewer than 5 starting in the first 10 s, no `hook_scenes`, a shot under 1 s, narration far from 60 seconds, a
-  hook of more than 13 words, or a shot over 2.5 s starting in the first 10 s, or over 3.3 s in the first 25;
+  hook of more than 13 words, or a shot over 2.5 s starting in the first 10 s, or over 3.3 s in the first 25, or H3 animating any of it;
 - tags a narrator won't perform, or more than three of them;
 - more than 3 sounds in a scene, more than one one-off sound every 2.5 s, more than 2 hushes, a background sound
   played once (or a one-off one under a scene), a hush with no music, or sounds with no library in run.json.

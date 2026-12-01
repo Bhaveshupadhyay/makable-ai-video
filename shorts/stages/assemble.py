@@ -251,12 +251,12 @@ class Assemble(Stage):
                     raise NotReady(f"scene {index + 1}'s stretch ({scene.start}-{scene.end} s) isn't in {footage.name}")
             else:
                 part.start = played.get(scene.footage, 0.0) % duration(footage)
-                if script.format == "devotional" and not silent and part.start == 0:
+                if script.format == "devotional" and part.start == 0:
                     # a clip is longer than its shot: played faster, the shot has more of the action in it
                     end = min(duration(footage) - 0.03, part.length * FASTER)
                     if end > part.length:
                         part.end = end
-                played[scene.footage] = part.start + part.length
+                played[scene.footage] = part.end if part.end is not None else part.start + part.length
             part.effects = heard.get(scene.footage, 0.0)
             stretch = f"{part.start:5.1f}-{part.end:5.1f} s" if part.end is not None else f"from {part.start:.1f} s"
             print(

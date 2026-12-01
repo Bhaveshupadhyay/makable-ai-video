@@ -136,7 +136,7 @@ HOOK_KINDS = (
 # lengths Omni makes, and pays for by the second)
 SHOTS = (4, 6)
 ANIMATED_NARRATION = 30
-SHOT_SECONDS = (4.0, 8.0)
+SHOT_SECONDS = (3.0, 8.0)
 # H3's: it's at its best on clips of 5 s or less, quicker to make and with less drift, so more and shorter shots
 H3_SHOTS = (6, 8)
 H3_SHOT_SECONDS = (3.0, 6.5)
@@ -318,7 +318,7 @@ def check(
     if animated:
         check_storyboard(script, errors, warnings, animator)
         if devotional:
-            check_devotional(script, warnings)
+            check_devotional(script, warnings, animator)
     check_sounds(script, errors, warnings, sounds, music=music, silent=silent, opens=opens)
     return errors, warnings
 
@@ -451,9 +451,19 @@ def shot_seconds(scene: Scene) -> float:
     return on_screen(scene)
 
 
-def check_devotional(script: Script, warnings: list[str]) -> None:
+def check_devotional(script: Script, warnings: list[str], animator: str = "omni") -> None:
     """Whether a devotional Short opens fast enough, added to `warnings`: its hook's words, and how long each shot is
-    on screen in its first 25 seconds."""
+    on screen in its first 25 seconds. And whether H3 animates any of it: its prompts are written for Omni."""
+    by_h3 = [
+        str(number)
+        for number, scene in enumerate(script.scenes, 1)
+        if scene.shot and (scene.shot.animator or animator).split("-")[0] == "h3"
+    ]
+    if by_h3:
+        warnings.append(
+            f"H3 animates scene{'s' if len(by_h3) > 1 else ''} {', '.join(by_h3)}: a devotional Short's clips are asked "
+            "for as Omni films them, and played faster, without their sound"
+        )
     if "hook_scenes" not in script.model_fields_set:
         warnings.append("hook_scenes isn't set: say how many scenes the hook is said over, so its words are counted")
     said = sum(words(scene.text) for scene in script.scenes[: script.hook_scenes])

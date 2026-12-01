@@ -198,3 +198,19 @@ def test_a_line_whose_first_words_were_heard_as_others_is_cut_between_those_arou
     lines = ["aaaaaaaaaa", "xxxxxxxxxxbbbbbbbbbb", "cccccccccc"]
     words = [("aaaaaaaaaa", 0.0, 1.0), ("yyyyyyyyyy", 1.0, 2.0), ("bbbbbbbbbb", 2.0, 3.0), ("cccccccccc", 3.0, 4.0)]
     assert cuts_by_words(lines, words, [], 4.0) == [(0.0, 1.0), (1.0, 3.0), (3.0, 4.0)]
+
+
+def test_a_line_starts_at_the_next_word_where_the_one_before_was_heard_to_its_end() -> None:
+    lines = ["a" * 10, "x" * 10 + "b" * 10, "c" * 10]  # its first words were heard as more letters than they have
+    words = [("a" * 10, 0.0, 0.9), ("y", 1.0, 1.5), ("z" * 19, 1.5, 2.0), ("b" * 10, 2.0, 3.0), ("c" * 10, 3.1, 4.0)]
+    assert cuts_by_words(lines, words, [(0.9, 1.0), (3.0, 3.1)], 4.0) == [(0.0, 0.9), (1.0, 3.0), (3.1, 4.0)]
+    # and with a letter that was heard right only a little way in
+    lines = ["a" * 10, "x" * 4 + "b" * 10]
+    words = [("a" * 10, 0.0, 1.0), ("y" * 12, 1.0, 2.0), ("b" * 10, 2.0, 3.0)]
+    assert cuts_by_words(lines, words, [], 3.0) == [(0.0, 1.0), (1.0, 3.0)]
+
+
+def test_a_line_whose_opening_and_the_end_before_it_were_both_misheard_is_cut_between_them() -> None:
+    lines = ["a" * 10 + "w" * 6, "x" * 6 + "b" * 10]  # six letters either side, heard as twelve
+    words = [("a" * 10, 0.0, 1.0), ("y" * 12, 1.0, 2.0), ("z" * 12, 2.0, 3.0), ("b" * 10, 3.0, 4.0)]
+    assert cuts_by_words(lines, words, [], 4.0) == [(0.0, 2.0), (2.0, 4.0)]

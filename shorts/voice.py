@@ -244,17 +244,20 @@ def cuts_by_words(
     found, at, last = [], 0, 0
     for line in written[:-1]:
         at += len(line)
-        # the first letter of the next line that was heard, taken back to its line's start if it's a little way in
-        near = next((letter for letter in range(at, at + NEAR) if letter in match), None)
-        if near is None:  # spelled too differently there: where it falls between the letters that were heard around it
-            earlier = max((letter for letter in match if letter < at), default=None)
-            later = min((letter for letter in match if letter > at), default=None)
-            if earlier is None or later is None:
-                raise ValueError("a line's first words weren't heard")
+        # the letters heard around the next line's start: the last one before it, and the first one in it or after
+        earlier = max((letter for letter in match if letter < at), default=None)
+        later = min((letter for letter in match if letter >= at), default=None)
+        if later is None or (earlier is None and later >= at + NEAR):
+            raise ValueError("a line's first words weren't heard")
+        if later == at:
+            place = match[at]
+        elif earlier is None:  # taken back to its line's start, a little way before
+            place = max(match[later] - (later - at), 0)
+        elif earlier == at - 1 and (match[earlier] + 1 == len(owner) or owner[match[earlier]] != owner[match[earlier] + 1]):
+            place = match[earlier] + 1  # the line before was heard to its end: this one starts at the very next word
+        else:  # its first letters were heard as others, maybe more or fewer: where it falls between the two
             share = (at - earlier) / (later - earlier)
             place = round(match[earlier] + share * (match[later] - match[earlier]))
-        else:
-            place = max(match[near] - (near - at), 0)
         word = owner[min(place, len(owner) - 1)]
         if word and place - owner.index(word) > len(heard[word]) / 2:  # it's nearer the next word's start
             word = min(word + 1, len(words) - 1)
