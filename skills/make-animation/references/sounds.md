@@ -27,8 +27,11 @@ This comes from a devotional Short that does it well: 33 sounds in 2:18, about o
    The place gets a background sound under the whole shot.
 2. **Big moments get a low hit.** Anger, a shocking reveal, or a line that lands hard gets `sub-boom`, `braam` or
    `impact` on its word. A fall is `fall` on the cut, then `thud` where the body lands.
-3. **Anything divine shimmers.** A god appears, something glows, or a boon is given: `shimmer`, `chime`, or for a
-   full appearance `choir`. A sage arriving gently gets `harp`.
+3. **A shimmer is rare: once in a video at most, and often not at all** (the user's choice, 2026-12-01). It goes only
+   where the picture shows it, at that moment: a god materialising out of light, or a boon's light visibly landing. Never
+   on a word that only sounds holy, a child walking in, a face, a name, a question, light that was already there, or
+   to fill a gap. Don't put a `chime` or a `harp` there instead: most such moments need no sound. A full
+   appearance gets `choir`.
 4. **Whooshes go only on big jumps:** into a flashback, into space, to another world. Most cuts get no sound at all.
    A whoosh on every cut sounds cheap.
 5. **Background sounds sit under the voice, and hits land between the words.** Land a hit on a cut (often the
@@ -66,11 +69,11 @@ This comes from a devotional Short that does it well: 33 sounds in 2:18, about o
 
 ## How many
 
-- **About one every 4 seconds.** A 60-second Short has 12 to 15 one-off sounds, plus background sounds under the
+- **About one every 4 seconds, never to make up the number.** A 60-second Short has 12 to 15 one-off sounds at most, plus background sounds under the
   shots whose place has a sound. check-script warns at more than one one-off sound every 2.5 seconds.
 - **At most 3 in a scene,** and usually 1 or 2: a background sound and one hit.
 - **One or two hushes in a video,** for the biggest moments only.
-- **The hook's shot gets one:** a `braam` or `impact` on its cut, or a `shimmer` if it opens on something divine.
+- **The hook's shot gets one:** a `braam` or `impact` on its cut, never a `shimmer`.
   The first second decides whether they scroll on.
 
 ## Writing the cues
@@ -83,7 +86,7 @@ Each scene has a `sounds` list:
   {"sound": "sub-boom", "at": "क्रोध"},
   {"sound": "whoosh-long", "at": "cut"},
   {"sound": "thud", "at": "end", "hush": 1.5},
-  {"sound": "shimmer", "at": 2.4, "volume": -11},
+  {"sound": "gong", "at": 2.4, "volume": -11},
   {"sound": "pooja-bell", "at": "cut", "until": "end"}
 ]
 ```
@@ -103,12 +106,12 @@ Each scene has a `sounds` list:
 - `under: true`: a background sound under the whole scene instead, looped, fading in and out at its cuts.
 - `volume`: how loud, in dB, in place of the library's level. The library already sets each sound's level, by ear
   on a real Short: booms, impacts and whooshes at -12, divine sounds and creatures at -8, background sounds at -14.
-  Leave `volume` out unless a sound must sit lower (`-11` for a gentle shimmer under a quiet line) or higher.
+  Leave `volume` out unless a sound must sit lower (`-11` for a gentle bell under a quiet line) or higher.
 - `hush`: seconds the music drops out before the sound lands, 1 to 2. It's only for the one or two biggest hits.
 
 `makable-shorts check-script` lists each scene's sounds. It errors on a sound the library doesn't have (and says the
-closest names), on a word the scene doesn't say, and on seconds outside the scene. It warns on too many sounds, on a
-background sound played once, and on a hush with no music. When the video is assembled, its log prints each sound's
+closest names), on a word the scene doesn't say, and on seconds outside the scene. It warns on too many sounds, on more than one
+shimmer, on a background sound played once, and on a hush with no music. When the video is assembled, its log prints each sound's
 time. To make all of them louder or quieter together, use `new RUN --sounds-volume DB` (for example -3), then `run`
 again; only `assemble` is redone.
 

@@ -171,6 +171,7 @@ SAID = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]|#\w")  # emoji and hash
 TAGS_A_VIDEO = 3  # at most: a tag here and there lands, one on every line sounds put on
 CUES_A_SCENE = 3  # sound effects in one scene, at most, before it sounds busy
 SECONDS_A_SOUND = 2.5  # a one-off sound every 2.5 s at most, on average: a good Short has one every 4 or so
+SHIMMERS = 1  # shimmers in a video, at most: more sound put on
 HUSHES = 2  # moments the music drops out, at most: it works because it's rare
 
 
@@ -380,6 +381,12 @@ def check_sounds(
         warnings.append(
             f"{once} sounds in about {seconds:.0f} s, one every {seconds / once:.1f} s: more than one every "
             f"{SECONDS_A_SOUND:g} s gets busy (a good Short has one every 4 or so)"
+        )
+    shimmers = [number for number, _, cue in cues if re.fullmatch(r"shimmer(-\d+)?", cue.sound)]
+    if len(shimmers) > SHIMMERS:
+        scenes = ", ".join(map(str, shimmers))
+        warnings.append(
+            f"{len(shimmers)} shimmers (scenes {scenes}): {SHIMMERS} at most, where something divine appears on screen"
         )
     hushed = sum(1 for _, _, cue in cues if cue.hush and not cue.under)
     if hushed > HUSHES:

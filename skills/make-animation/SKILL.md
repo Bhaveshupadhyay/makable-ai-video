@@ -121,7 +121,7 @@ Write `script.json` as [references/script.md](references/script.md) says, with t
   digits), its footage name (`shot-01`, …), and its `shot`: the `still`, the `motion`, who's in it, whether it
   `follows` the shot before, and with H3 an `end_still` where the shot must end exactly;
 - each scene's `sounds`, if `makable-shorts me` shows a sound library: a background sound under a shot whose place
-  has one, and a hit, a shimmer or a conch on its moment, about one every 4 seconds in all, as
+  has one, and a hit or a conch on its moment, about one every 4 seconds in all, as
   [references/sounds.md](references/sounds.md) says. Read the library's `sounds.json` first: use only its names;
 - three versions of the opening line in `hooks` (`H1`, `H2`, `H3`), the one used in `hook`, and each one's kind in
   `hook_kinds`: three different kinds of hook from `/make-video`'s

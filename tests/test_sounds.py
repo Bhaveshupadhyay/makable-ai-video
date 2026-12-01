@@ -200,3 +200,18 @@ def test_the_usual_pause_isnt_in_the_fingerprint_and_a_shorter_one_is() -> None:
 
 def test_what_a_script_is_checked_as_isnt_in_the_fingerprint() -> None:
     assert not {"format", "hook_scenes"} & made_from(scripted([])).keys()
+
+
+def test_more_than_one_shimmer_is_warned_about(tmp_path: Path) -> None:
+    folder = library(tmp_path / "sounds")
+    kept = json.loads((folder / "sounds.json").read_text())
+    takes = [{"file": f"shimmer{n}.mp3", "length": 3.0, "peak_at": 0.5} for n in ("", "-2")]
+    kept["sounds"].append({"name": "shimmer", "kind": "divine", "loop": False, "volume": -8, "takes": takes})
+    (folder / "sounds.json").write_text(json.dumps(kept))
+    cues = [Cue(sound="shimmer"), Cue(sound="shimmer-2", at="end")]
+
+    def warned(some: list[Cue]) -> list[str]:
+        return [w for w in check(scripted(some), {}, sounds=Library.load(folder))[1] if "shimmers" in w]
+
+    assert warned(cues[:1]) == []
+    assert warned(cues) == ["2 shimmers (scenes 1, 1): 1 at most, where something divine appears on screen"]
