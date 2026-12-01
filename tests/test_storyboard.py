@@ -235,3 +235,18 @@ def test_a_devotional_storyboard_that_opens_slowly() -> None:
         "Scene 2 starts at about 3 s and is on screen about 2.9 s: 2.5 s at most there (split it at a comma)",
         "Scene 7 starts at about 13 s and is on screen about 4.8 s: 3.3 s at most there (split it at a comma)",
     ]
+
+
+def test_a_devotional_hook_may_be_written_whole() -> None:
+    script = devotional(*OPENING, *EARLY, *REST)
+    script.hooks, script.hook, script.hook_kinds = {"H1": " ".join(s.text for s in OPENING[:3])}, "H1", {"H1": "climax first"}
+    assert check(script, {}, kind="animated", animator="h3") == ([], [])
+    script.hooks["H1"] = OPENING[0].text  # or as its first shot's piece
+    assert check(script, {}, kind="animated", animator="h3") == ([], [])
+
+
+def test_a_devotional_storyboard_with_few_opening_shots_and_no_hook_scenes() -> None:
+    script = storyboard(*[shot(number, words=10) for number in range(1, 19)]).model_copy(update={"format": "devotional"})
+    _, warnings = check(script, {}, kind="animated", animator="h3")
+    assert "hook_scenes isn't set: say how many scenes the hook is said over, so its words are counted" in warnings
+    assert "3 shots start in the first 10 s: 5 at least (6 or 7 is best)" in warnings

@@ -77,7 +77,7 @@ Errors (the video can't be made):
 Warnings (it can be made, but may not look or sound right):
 - a shot said in under 4 or over 8 seconds with Omni, or under 3 or over 6.5 with H3: it won't fit a clip;
 - fewer than 4 or more than 6 shots with Omni, or than 6 or 8 with H3; or narration far from 30 seconds;
-- in a devotional Short instead: fewer than 15 or more than 22 shots, a shot under 1 s, narration far from 60 seconds, a
+- in a devotional Short instead: fewer than 17 or more than 22 shots, fewer than 5 starting in the first 10 s, no `hook_scenes`, a shot under 1 s, narration far from 60 seconds, a
   hook of more than 13 words, or a shot over 2.5 s starting in the first 10 s, or over 3.3 s in the first 25;
 - tags a narrator won't perform, or more than three of them;
 - more than 3 sounds in a scene, more than one one-off sound every 2.5 s, more than 2 hushes, a background sound

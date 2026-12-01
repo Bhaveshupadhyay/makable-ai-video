@@ -142,10 +142,11 @@ H3_SHOTS = (6, 8)
 H3_SHOT_SECONDS = (3.0, 6.5)
 
 # A devotional Short's: quick shots, for most viewers leave in its first 10 s or so
-DEVOTIONAL_SHOTS = (15, 22)
+DEVOTIONAL_SHOTS = (17, 22)
 DEVOTIONAL_NARRATION = 60
 DEVOTIONAL_SHORTEST = 1.0  # seconds: a clip is longer, and cut
 DEVOTIONAL_HOOK_WORDS = 13
+DEVOTIONAL_OPENING = (10.0, 5)  # this many shots, at least, start in these first seconds
 # From the start to these seconds, the longest a shot is on screen (a little over the story.md's 2 and 3 s: it's a guess)
 DEVOTIONAL_PACE = ((10.0, 2.5), (25.0, 3.3))
 
@@ -407,7 +408,11 @@ def check_hook(script: Script, errors: list[str], warnings: list[str], *, opens:
         )
         return
     opening = script.intro_line if opens else (script.scenes[0].text if script.scenes else "")
-    if " ".join(without(script.hooks[script.hook]).split()) != " ".join(without(opening).split()):
+    openings = [opening]
+    if not opens and script.format == "devotional":  # said over several quick shots, so it may be written whole
+        openings.append(" ".join(scene.text for scene in script.scenes[: script.hook_scenes]))
+    hook = " ".join(without(script.hooks[script.hook]).split())
+    if hook not in [" ".join(without(text).split()) for text in openings]:
         where = "the intro line" if opens else "the first scene's text"
         errors.append(f"The hook {script.hook!r} isn't what the video opens with: make it {where}, or name another")
 
@@ -429,14 +434,17 @@ def shot_seconds(scene: Scene) -> float:
 def check_devotional(script: Script, warnings: list[str]) -> None:
     """Whether a devotional Short opens fast enough, added to `warnings`: its hook's words, and how long each shot is
     on screen in its first 25 seconds."""
+    if "hook_scenes" not in script.model_fields_set:
+        warnings.append("hook_scenes isn't set: say how many scenes the hook is said over, so its words are counted")
     said = sum(words(scene.text) for scene in script.scenes[: script.hook_scenes])
     if said > DEVOTIONAL_HOOK_WORDS:
         warnings.append(
             f"The hook (scenes 1 to {script.hook_scenes}) has {said} words: {DEVOTIONAL_HOOK_WORDS} at most, so it's over by about 5 s"
         )
-    at = 0.0
+    at, opening = 0.0, 0
     for number, scene in enumerate(script.scenes, 1):
         seconds = shot_seconds(scene)
+        opening += at < DEVOTIONAL_OPENING[0]
         longest = next((longest for until, longest in DEVOTIONAL_PACE if at < until), None)
         if longest is not None and seconds > longest + 0.05:
             warnings.append(
@@ -444,6 +452,10 @@ def check_devotional(script: Script, warnings: list[str]) -> None:
                 "(split it at a comma)"
             )
         at += seconds
+    if opening < DEVOTIONAL_OPENING[1]:
+        warnings.append(
+            f"{opening} shots start in the first {DEVOTIONAL_OPENING[0]:g} s: {DEVOTIONAL_OPENING[1]} at least (6 or 7 is best)"
+        )
 
 
 def check_storyboard(script: Script, errors: list[str], warnings: list[str], animator: str = "omni") -> None:
