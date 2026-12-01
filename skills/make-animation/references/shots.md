@@ -74,10 +74,19 @@ Use one when the user names it, or asks for that look in other words.
       scene but the hook's last, so the sentence runs on over the cuts;
     - **the action happens at once:** the clip is made 3 s long (H3's shortest) or 4 s (Omni's) and cut where the line
       ends, so the still shows it already under way and the motion says "in the first second". No `end_still`, which
-      would come after the cut. `check-script` warns that these shots are under 3 s: expected here;
+      would come after the cut. Set the script's `format` to `devotional`, so `check-script` expects these shots;
     - **big motion:** "Only his face moves" and "everything else stays exactly as drawn" make a still picture. Keep
       them for after the first 10 seconds. Here say what breaks, falls, rises or rushes;
+    - nothing covers the main character's face: say where a swung weapon goes ("follows through down to his side, away
+      from his face"). A mace rebounded over the king's face in 2 s (2026-12-01);
+    - a strong picture changes all the time it's on screen: a crack that only glows for 2.5 s is a still;
     - a sound hit on frame 1, and on the cuts that matter.
+  - **From 10 to 25 s: no shot over 3 s** (about 7 words), and something happens in each. A boon listed over a god
+    standing in a cave, a king sitting and a boy praying, 13 s in all, is where a fast opening is thrown away
+    (2026-12-01). Cut a list at its commas and show each item.
+  - **At least three clearly different places or colours of light in the first 15 s.** Seven shots of one brown torch-lit
+    hall look like one shot. Places H3 keeps clean: a cold blue cave, a green forest under its canopy, a white marble
+    courtyard by day, a moonlit corridor, a lamp-lit temple. Or open sky with Omni.
   - **The light is the action.** Divine moments are light, not explosions: an aura brightens, ribbons of gold
     light circle a figure, an orb of light opens to show a child, beams rise from the eyes into the sky. Say how
     the light moves in the motion, and keep the people still apart from one gesture ("Only the light changes: the
@@ -152,7 +161,7 @@ people"): the words bring some of it in.
 glowing across the top of the skull"). `stills` draws it from the shot's still, as `stills/<shot>-end.png`, for one
 more image.
 
-- **H3 takes one: give it one** on every shot where something moves toward a moment the next shot picks up, and on
+- **H3 takes one: give it one** (but not in a devotional Short's shots under 3 s, which are cut before their end) on every shot where something moves toward a moment the next shot picks up, and on
   every shot with no one in it. Without it, H3 hurries the action to its end: the coconut that was to stop in
   mid-air above his head fell all the way and landed beside him, giving the answer away before the question. Make
   it the next shot's opening ("the coconut a couple of metres above his head, he hasn't noticed").

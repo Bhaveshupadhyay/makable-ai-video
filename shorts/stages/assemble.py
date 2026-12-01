@@ -62,6 +62,8 @@ def made_from(script: Script) -> dict[str, Any]:
             del scene["sounds"]
         if scene["pause"] == GAP:
             del scene["pause"]
+    for name in ("format", "hook_scenes"):  # what it's checked as: nothing in the video
+        del dumped[name]
     return dumped
 
 
