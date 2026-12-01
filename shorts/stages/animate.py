@@ -34,7 +34,7 @@ from pathlib import Path
 
 from .. import COMMAND
 from ..animators import ANIMATORS, clip_seconds, motion_prompt, take, take_name
-from ..compose import GAP, TAIL
+from ..compose import TAIL
 from ..home import character
 from ..images import IMAGE_MODELS, Reference, sheet_prompt, still_prompt, still_references
 from ..media import duration, ffmpeg
@@ -260,7 +260,7 @@ def shown_for(run: Run, settings: Settings, script: Script, index: int) -> float
     speech = run.path(narration_file(index))
     if not speech.exists():
         raise NotReady(f"{narration_file(index)} isn't spoken yet: the clips are made as long as the narration")
-    return duration(speech) + GAP + tail
+    return duration(speech) + scene.pause + tail
 
 
 def shots(run: Run, settings: Settings) -> list[tuple[str, Path, Path | None, str, float]]:

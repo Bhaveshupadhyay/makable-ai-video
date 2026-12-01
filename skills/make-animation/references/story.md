@@ -21,24 +21,26 @@ One question, answered with one surprising number, in 25 to 35 seconds. The shap
 A mythology Short isn't a question and an answer: it's one moment of a story, told so the viewer feels it.
 The shape:
 
-1. **Hook (shots 1 to 3): the shocking moment, as a question.** "आखिर क्यों [something no one expects of a god] … और
-   क्यों/कैसे [something devotees still see today]": "आखिर क्यों शनिदेव की सिर्फ़ एक नज़र पड़ते ही माता पार्वती
-   के नन्हे पुत्र का सिर धड़ से अलग हो गया, और क्यों शनिदेव आज भी नज़रें झुकाकर रहते हैं?" Show the moment
-   (the glance, the mother's horror), not its answer. Or open on someone's reaction, with a line spoken to the god
-   by name. Either way the viewer doesn't know yet who or why, and stays to find out: a climax-first hook
-   (`/make-video`'s [hooks.md](../../make-video/references/hooks.md)). A question this long (about 30 words,
-   11 s spoken) is more than one shot: split it at the narrator's pauses over two or three shots ("आखिर क्यों…
-   शनिदेव की सिर्फ़ एक नज़र पड़ते ही," is shot 1, 3.6 s), and `hooks[hook]` is shot 1's piece.
-2. **Who and why (the next three or four shots).** Step back just enough: who this is, what they wanted, what it cost them. A
+1. **Hook (shots 1 to 3, over by about 5 s): the shocking moment, in 13 words at most.** One question or one
+   statement: "आखिर क्यों देवताओं ने कामदेव को महादेव की समाधि तोड़ने भेजा?", "जिसे न इंसान मार सका, न पशु... उसका
+   अंत एक खंभे में था।" No second half ("… और कैसे …"): a 28-word hook ended at 11.9 s, after the average viewer had
+   left (2026-12-01). Show the moment up to just before its answer: the pillar splits with light, and cut before
+   anyone appears. The viewer doesn't know yet who or why, and stays to find out: a climax-first hook
+   (`/make-video`'s [hooks.md](../../make-video/references/hooks.md)). Split it at
+   its commas over two or three shots of 2 s at most ([shots.md](shots.md)), and `hooks[hook]` is shot 1's piece.
+2. **The stakes (from 5 to 10 s, three or four quick shots).** What makes it worse or stranger, with a new picture for
+   each piece: "हिरण्यकशिपु ने खुद को भगवान घोषित कर दिया। पर उसके अपने बेटे ने ही सिर झुकाने से मना कर दिया।" No family
+   background, no "बात उस समय की है", and never the question again.
+3. **Who and why (the next three or four shots).** Step back just enough: who this is, what they wanted, what it cost them. A
    child who left the palace, months of tapasya in the forest. One fact of the story a line.
-3. **The peak (about six shots).** The divine moment itself, in light: the god appears, the child's eyes open, the
+4. **The peak (about six shots).** The divine moment itself, in light: the god appears, the child's eyes open, the
    beam reaches the sky. Short shots, cut fast.
-4. **The meaning (the last two shots).** One line of what it means, or the boon given, said simply, tied back to the
-   hook's second question: "इसीलिए शनिदेव की नज़रें आज भी झुकी रहती हैं।" Then ask for a comment the devotee
+5. **The meaning (the last two shots).** One line of what it means, or the boon given, said simply, tied back to the
+   hook: "इसीलिए शनिदेव की नज़रें आज भी झुकी रहती हैं।" Then ask for a comment the devotee
    wants to write: "कमेंट में जय श्री गणेश ज़रूर लिखें।" No subscribe animation over it. The last shot can echo the first, so the video loops.
 
-About 60 seconds is the length the user wants for these: 150 to 160 words at the 2.4 words a second below, 12 to
-15 shots with H3 (`check-script` warns about the count and the length: expected here).
+About 60 seconds is the length the user wants for these: 150 to 160 words at the 2.4 words a second below, 15 to
+18 shots, 6 or 7 of them in the first 10 seconds, with H3 (`check-script` warns about the count and the length: expected here).
 
 **Where stories come from.** The scriptures and their traditional retellings: the Bhagavata Purana, Vishnu Purana,
 Shiva Purana, Ramayana and Mahabharata, and the Gita Press (Gorakhpur) Hindi editions of them. Good ones are short

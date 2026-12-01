@@ -189,3 +189,10 @@ def test_assemble_places_each_scenes_sounds(tmp_path: Path) -> None:
     ]
     assert hushes == [pytest.approx((landing - 1.0, landing))]
     assert Assemble.sound_effects(run, settings.model_copy(update={"sounds": None}), script, parts) == ([], [])
+
+
+def test_the_usual_pause_isnt_in_the_fingerprint_and_a_shorter_one_is() -> None:
+    script = scripted([])
+    assert "pause" not in made_from(script)["scenes"][0]
+    script.scenes[0].pause = 0.1
+    assert made_from(script)["scenes"][0]["pause"] == 0.1

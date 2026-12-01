@@ -61,15 +61,30 @@ Use one when the user names it, or asks for that look in other words.
   beads and tilak held through 4.5 s clips at 720p. 720p was sharper than 480p for this look, but these are made at 480p, H3's default, by the user's
   choice (2026-11-28); `new --animator-model 720` when a Short needs the detail.
 
-  - **The shots:** close-ups of faces carry these Shorts: a sage's tears, a child's eyes opening, a god's calm
-    smile. Mix them with a few wide shots of the place (the sea, the forest, Kailash, the cosmos) for scale.
+  - **The shots: no close-ups** (the user's choice, 2026-12-01). Every character is seen from the waist up at the
+    closest, and doing something: never a face filling the frame, or only the head and shoulders. A tear, a glance or
+    a smile is shown with the whole body: he drops to his knees, she runs to the child. Mix medium shots with wide
+    ones of the place (the sea, the forest, Kailash, the cosmos) for scale. A hand, a foot or an object may fill the
+    frame when it's the action (the toe pressing the mountain, the mace on the pillar).
+  - **The first 10 seconds** are what viewers judge it by (a 60 s Reel was watched about 10 s on average, 2026-12-01;
+    its hook ran 12 s over three pictures, and the third was a face that only blinked):
+    - **frame 1 is mid-action:** the mace hitting, the vajra flying, the mountain lifting. Nobody stands still;
+    - **6 or 7 shots, 2 s at most each**, about 3 to 5 words a shot, each with a visible event and a clear change of
+      scale or place from the one before. Cut the lines at commas and phrase ends, and set `pause` to 0.1 on every
+      scene but the hook's last, so the sentence runs on over the cuts;
+    - **the action happens at once:** the clip is made 3 s long (H3's shortest) or 4 s (Omni's) and cut where the line
+      ends, so the still shows it already under way and the motion says "in the first second". No `end_still`, which
+      would come after the cut. `check-script` warns that these shots are under 3 s: expected here;
+    - **big motion:** "Only his face moves" and "everything else stays exactly as drawn" make a still picture. Keep
+      them for after the first 10 seconds. Here say what breaks, falls, rises or rushes;
+    - a sound hit on frame 1, and on the cuts that matter.
   - **The light is the action.** Divine moments are light, not explosions: an aura brightens, ribbons of gold
     light circle a figure, an orb of light opens to show a child, beams rise from the eyes into the sky. Say how
     the light moves in the motion, and keep the people still apart from one gesture ("Only the light changes: the
     golden aura around the boy glows brighter and the ribbons circle slowly around him").
-  - **Motion that came out clean:** "Only the sage moves: his lips tremble, a tear rolls down his cheek, his eyes
-    lift slowly upward in awe … A slow, gentle push in toward his face. Everything else stays exactly as drawn."
-    A slow push in suits nearly every shot here.
+  - **Motion that came out clean** (after the first 10 seconds): "Only the sage moves: his lips tremble, a tear rolls down his cheek, his eyes
+    lift slowly upward in awe … A slow, gentle push in. Everything else stays exactly as drawn."
+    A slow push in suits nearly every shot there: stop it before the face fills the frame.
   - **Cut fast.** These Shorts cut every one to two seconds at their peak. With H3, keep the clips short (3 to
     4.5 s) and let a line run over two shots rather than holding one.
   - **Respect:** a god is never comic, harmed, or shown in a way their devotees would find mocking. Keep each

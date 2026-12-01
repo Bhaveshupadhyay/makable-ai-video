@@ -23,12 +23,14 @@ that work in Shorts. Pick the one that fits the video's payoff, not the one that
    Drop lines like "chalo dekhte hain" and "let me show you". Go straight from the hook to the first new thing.
 4. **Short.** A spoken hook says one idea, in the word limits of `script.md`. A card hook is 12 words at most,
    readable at a glance.
-5. **Write three versions as three different kinds**, in the script's `hooks` (`H1`, `H2`, `H3`), with the one
+5. **A devotional Short's hook is 13 words at most**, over by about 5 s, and doesn't show its answer.
+   `/make-animation`'s story.md has the rest of its first 10 seconds.
+6. **Write three versions as three different kinds**, in the script's `hooks` (`H1`, `H2`, `H3`), with the one
    the video opens with in `hook`, and each one's kind in `hook_kinds`, by the name in brackets in its heading
    below: `"hook_kinds": {"H1": "climax first", "H2": "did you know", "H3": "contrarian"}`. metadata.json keeps
    the kind of the one used, so `/review-video` can learn which kind works on this channel. `check-script` says
    when a kind is missing or isn't one of these.
-6. **The channel's lessons win.** If `lessons.md` says a kind of hook worked or flopped here, follow it over this
+7. **The channel's lessons win.** If `lessons.md` says a kind of hook worked or flopped here, follow it over this
    file.
 
 ## The ten kinds
