@@ -40,7 +40,7 @@ The shape:
    wants to write: "कमेंट में जय श्री गणेश ज़रूर लिखें।" No subscribe animation over it. The last shot can echo the first, so the video loops.
 
 About 60 seconds is the length the user wants for these: 150 to 160 words at the 2.4 words a second below, 17 to
-22 shots, 6 or 7 of them in the first 10 seconds and 5 or 6 more by 25 s, with H3. Set `format` to `devotional` in the script.
+25 shots, 6 or 7 of them in the first 10 seconds and 5 or 6 more by 25 s, with Omni. Set `format` to `devotional` in the script.
 
 **Where stories come from.** The scriptures and their traditional retellings: the Bhagavata Purana, Vishnu Purana,
 Shiva Purana, Ramayana and Mahabharata, and the Gita Press (Gorakhpur) Hindi editions of them. Good ones are short

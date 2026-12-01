@@ -192,3 +192,9 @@ def test_a_run_gemini_narrates(card_run: Run, monkeypatch: pytest.MonkeyPatch) -
 
 def test_it_needs_a_google_cloud_project() -> None:
     assert needed({"filmer": "none", "narrator": "gemini"}) == ["GOOGLE_CLOUD_PROJECT"]
+
+
+def test_a_line_whose_first_words_were_heard_as_others_is_cut_between_those_around_them() -> None:
+    lines = ["aaaaaaaaaa", "xxxxxxxxxxbbbbbbbbbb", "cccccccccc"]
+    words = [("aaaaaaaaaa", 0.0, 1.0), ("yyyyyyyyyy", 1.0, 2.0), ("bbbbbbbbbb", 2.0, 3.0), ("cccccccccc", 3.0, 4.0)]
+    assert cuts_by_words(lines, words, [], 4.0) == [(0.0, 1.0), (1.0, 3.0), (3.0, 4.0)]

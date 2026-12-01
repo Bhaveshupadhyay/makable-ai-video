@@ -52,10 +52,7 @@ or outro: the video opens on its first shot and ends on its last.
 - **`shot`:** `still`, `motion`, `characters` (by name), `follows` (true when it continues the shot before, in the
   same place), and `end_still` (only for a model that takes a last frame: H3, not Omni). See [shots.md](shots.md).
 - **`animator`** in a shot: who animates that shot alone, if not the run's animator (`"omni-1.2"` in an H3 run).
-  For a devotional Short made with H3, set it on every shot with **open sky** behind or around the character: H3 fills
-  the sky with specks, leaves or wisps at 480p and 720p, whatever the words (four tests of one still, 2026-11-30),
-  and Omni left it clean. Omni's clips are 4, 6 or 8 s at $0.07 a second, so keep those lines under 5.5 s (about 13 words),
-  and use no more than five such shots. It takes no `end_still`.
+  A devotional Short is all Omni ([shots.md](shots.md)). H3 fills open sky with specks, leaves or wisps, whatever the words.
 - **`intro_line`** and **`outro_line`** stay empty: the hook is shot 1's text, and the sign-off is the last shot's.
 - **`format`:** `"devotional"` for a story from the scriptures, and **`hook_scenes`**: how many scenes its hook is said
   over (2 or 3). `check-script` then holds it to its own opening (below).
@@ -77,7 +74,7 @@ Errors (the video can't be made):
 Warnings (it can be made, but may not look or sound right):
 - a shot said in under 4 or over 8 seconds with Omni, or under 3 or over 6.5 with H3: it won't fit a clip;
 - fewer than 4 or more than 6 shots with Omni, or than 6 or 8 with H3; or narration far from 30 seconds;
-- in a devotional Short instead: fewer than 17 or more than 22 shots, fewer than 5 starting in the first 10 s, no `hook_scenes`, a shot under 1 s, narration far from 60 seconds, a
+- in a devotional Short instead: fewer than 17 or more than 25 shots, fewer than 5 starting in the first 10 s, no `hook_scenes`, a shot under 1 s, narration far from 60 seconds, a
   hook of more than 13 words, or a shot over 2.5 s starting in the first 10 s, or over 3.3 s in the first 25;
 - tags a narrator won't perform, or more than three of them;
 - more than 3 sounds in a scene, more than one one-off sound every 2.5 s, more than 2 hushes, a background sound

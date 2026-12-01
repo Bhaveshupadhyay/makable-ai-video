@@ -116,7 +116,7 @@ Write `script.json` as [references/script.md](references/script.md) says, with t
 - the `style`, one sentence every image starts with;
 - the `characters`, each with a `look`;
 - the scenes: 4 to 6 with Omni, 6 to 8 with H3 (its clips are best at 5 s or less), or for a devotional Short
-  of about 60 s, 17 to 22 with H3, 6 or 7 in its first 10 seconds ([references/story.md](references/story.md)). Each has its narration
+  of about 60 s, 17 to 25 with Omni, 6 or 7 in its first 10 seconds ([references/story.md](references/story.md)). Each has its narration
   (`text`, with emotion tags if the narrator performs them), its `caption` (Hinglish for a Hindi line, numbers in
   digits), its footage name (`shot-01`, …), and its `shot`: the `still`, the `motion`, who's in it, whether it
   `follows` the shot before, and with H3 an `end_still` where the shot must end exactly;
@@ -181,13 +181,13 @@ references changed are drawn again. To redraw one as it is, delete its file firs
 makable-shorts speak RUN
 ```
 
-The narration is spoken before animating, so each clip is asked for only as long as its shot needs (Omni: 4, 6 or
-8 seconds; H3: 3, 4.5, 5, 6.5, 8 or 10), and paid for by the second.
+The narration is spoken before animating, so each clip is asked for only as long as its shot needs (Omni: 3, 4, 5, 6, 8
+or 10 seconds; H3: 3, 4.5, 5, 6.5, 8 or 10), and paid for by the second.
 
 ## 8. Animate
 
 **With Omni or H3:** run `makable-shorts status RUN`, and tell the user what animating costs: each shot's clip
-length from the narration (Omni: 4, 6 or 8 s; H3: 3, 4.5, 5, 6.5, 8 or 10 s), the seconds in all, and × $0.07
+length from the narration (Omni: 3, 4, 5, 6, 8 or 10 s; H3: 3, 4.5, 5, 6.5, 8 or 10 s), the seconds in all, and × $0.07
 (Omni) or × about $0.02 (H3 at 480p, its GPU time; a new GPU first loads the model, about half a minute more).
 Wait for their yes (interactive), or go on only with `--paid` (with `--yes`). Then:
 

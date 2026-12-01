@@ -246,9 +246,15 @@ def cuts_by_words(
         at += len(line)
         # the first letter of the next line that was heard, taken back to its line's start if it's a little way in
         near = next((letter for letter in range(at, at + NEAR) if letter in match), None)
-        if near is None:
-            raise ValueError("a line's first words weren't heard")
-        place = max(match[near] - (near - at), 0)
+        if near is None:  # spelled too differently there: where it falls between the letters that were heard around it
+            earlier = max((letter for letter in match if letter < at), default=None)
+            later = min((letter for letter in match if letter > at), default=None)
+            if earlier is None or later is None:
+                raise ValueError("a line's first words weren't heard")
+            share = (at - earlier) / (later - earlier)
+            place = round(match[earlier] + share * (match[later] - match[earlier]))
+        else:
+            place = max(match[near] - (near - at), 0)
         word = owner[min(place, len(owner) - 1)]
         if word and place - owner.index(word) > len(heard[word]) / 2:  # it's nearer the next word's start
             word = min(word + 1, len(words) - 1)

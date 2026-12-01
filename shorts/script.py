@@ -142,7 +142,7 @@ H3_SHOTS = (6, 8)
 H3_SHOT_SECONDS = (3.0, 6.5)
 
 # A devotional Short's: quick shots, for most viewers leave in its first 10 s or so
-DEVOTIONAL_SHOTS = (17, 22)
+DEVOTIONAL_SHOTS = (17, 25)
 DEVOTIONAL_NARRATION = 60
 DEVOTIONAL_SHORTEST = 1.0  # seconds: a clip is longer, and cut
 DEVOTIONAL_HOOK_WORDS = 13

@@ -45,10 +45,10 @@ Use one when the user names it, or asks for that look in other words.
   user's choice, 2026-11-30, in place of the big-eyed animated-feature look): never write "animated", "3D",
   "stylised", "big eyes", "soft", "glossy" or "chubby" in a style, a look, a still or a motion.
 
-  > Photorealistic still from a big-budget live-action Indian mythological epic film, 35mm anamorphic lens: real
-  > human faces and natural adult or child proportions, real skin texture, real silk, fur and hammered gold, natural
-  > sunlight and dramatic cinematic light, rich warm colour grade, volumetric god rays, shallow depth of field, crisp
-  > detail, not a cartoon, not animated, not a 3D render
+  > Photorealistic frame from a big-budget live-action Indian mythological epic film, shot on 35mm anamorphic: real
+  > human faces and natural adult or child proportions, real skin texture, real silk, fur and hammered gold, towering scale,
+  > a dynamic diagonal composition caught in the middle of the action, wind in hair and cloth, dramatic backlight,
+  > rich high-contrast colour grade, atmospheric haze, crisp detail, not a cartoon, not animated, not a 3D render
 
   **The sun** is the real sun: say "one single, blinding golden-white disc with a soft orange halo, no craters and no
   markings". "A huge deep-red sun" came out as a cratered red moon, with a second sun beside it (2026-11-30).
@@ -72,11 +72,9 @@ Use one when the user names it, or asks for that look in other words.
     - **6 or 7 shots, 2 s at most each**, about 3 to 5 words a shot, each with a visible event and a clear change of
       scale or place from the one before. Cut the lines at commas and phrase ends, and set `pause` to 0.1 on every
       scene but the hook's last, so the sentence runs on over the cuts;
-    - **the action happens at once:** the clip is made 3 s long (H3's shortest) or 4 s (Omni's) and cut where the line
-      ends, so the still shows it already under way and the motion says "in the first second". No `end_still`, which
+    - **the action happens at once:** the clip is made 3 s long and cut or sped up to the line, so the still shows it already
+      under way and the biggest moment comes in the first 2 seconds. No `end_still`, which
       would come after the cut. Set the script's `format` to `devotional`, so `check-script` expects these shots;
-    - **big motion:** "Only his face moves" and "everything else stays exactly as drawn" make a still picture. Keep
-      them for after the first 10 seconds. Here say what breaks, falls, rises or rushes;
     - nothing covers the main character's face: say where a swung weapon goes ("follows through down to his side, away
       from his face"). A mace rebounded over the king's face in 2 s (2026-12-01);
     - a strong picture changes all the time it's on screen: a crack that only glows for 2.5 s is a still;
@@ -87,15 +85,38 @@ Use one when the user names it, or asks for that look in other words.
   - **At least three clearly different places or colours of light in the first 15 s.** Seven shots of one brown torch-lit
     hall look like one shot. Places H3 keeps clean: a cold blue cave, a green forest under its canopy, a white marble
     courtyard by day, a moonlit corridor, a lamp-lit temple. Or open sky with Omni.
-  - **The light is the action.** Divine moments are light, not explosions: an aura brightens, ribbons of gold
-    light circle a figure, an orb of light opens to show a child, beams rise from the eyes into the sky. Say how
-    the light moves in the motion, and keep the people still apart from one gesture ("Only the light changes: the
-    golden aura around the boy glows brighter and the ribbons circle slowly around him").
-  - **Motion that came out clean** (after the first 10 seconds): "Only the sage moves: his lips tremble, a tear rolls down his cheek, his eyes
-    lift slowly upward in awe … A slow, gentle push in. Everything else stays exactly as drawn."
-    A slow push in suits nearly every shot there: stop it before the face fills the frame.
-  - **Cut fast.** These Shorts cut every one to two seconds at their peak. With H3, keep the clips short (3 to
-    4.5 s) and let a line run over two shots rather than holding one.
+  - **It's a film, not animated pictures** (the user's choice, 2026-12-02: the Neelkanth Short, made with Omni 1.2). The
+    H3 Shorts before it were nearly still 48 to 71% of the time, because their prompts said so. With `format:
+    devotional`, every clip is told to be one live-action take with a moving camera, so a shot's `still` and `motion` are
+    written like a director's:
+    - **the still is caught mid-action:** the biggest moment already happening, a diagonal composition, huge scale (a wave
+      as tall as a mountain over a tiny figure), wind in hair and cloth, a strong light behind. Never a person standing
+      and looking;
+    - **the motion has three parts, in this order.** *Camera:* the lens, the height, one move and its speed ("24mm at
+      knee height, rushing backward in front of him, handheld"). *Action:* what the body does from start to end, in
+      strong verbs ("strides forward with heavy unstoppable steps"). *What reacts:* ("the rock cracks and glows under each
+      footfall, a wave bursts over the causeway, embers streak past the lens");
+    - **a different camera move each shot:** rushing backward ahead of runners, a dive, an FPV bank, a crane up from a
+      crowd, an orbit against a spin, being thrown back by a blast, surfing a wave. Two shots in a row never share one;
+    - **something hits or passes the lens** in many shots: spray, sand, a boulder, birds. A shot can end on it;
+    - **use the whole world:** sea, sky, underwater, snow, space, fire, from very wide to waist-up. Alternate dark storm with
+      gold or daylight so it isn't all one colour;
+    - **never** "holds still", "only … moves", "stays exactly as drawn", "slow" or "gentle" in a motion, and no `end_still`.
+  - **An example** (a god walking through a storm). Still: "Low-angle tracking shot on a cracked black rock causeway running out
+    into a burning sea: Lord Shiva, seen from the knees up, strides straight toward us against a hurricane, his
+    dreadlocks and tiger skin whipping sideways, blue-violet firelight raging behind him". Motion: "Camera: 24mm, knee
+    height, rushing backward in front of him, handheld. Shiva strides forward fast with heavy unstoppable steps, the rock
+    cracking and glowing under each footfall, his dreadlocks and tiger skin cracking like flags in the wind. A wave bursts
+    over the causeway behind him and he does not flinch. Embers streak past the lens. Never closer than the waist."
+  - **Omni animates it** (`animator: omni`, version 1.2), about 80 s of clips, $5.70. It beat Veo 3.1 Fast on the same two
+    shots (2026-12-01). Ask for 3 s clips (its shortest): `assemble` plays them up to 1.4 times faster, so a 2 s shot has
+    3 s of action in it. H3 is for other styles.
+  - **What Omni got wrong, and the words that fixed it** (3 of 25 clips): a second serpent rose from the bottom of the frame
+    ("only the serpent already in the picture, no new coils, clean lens"); an orbit behind him came back with a fur on
+    his shoulder ("a fast quarter arc in front of him, always seeing his face and chest"); snow turned into cartoon
+    flakes ("fine powder snow, real and out of focus"). A circle all the way round, a crown flying off and a globe that
+    turns to another continent went wrong too.
+  - **A god in power is calm:** the world shakes, cracks and burns around them and they don't stagger or suffer.
   - **Respect:** a god is never comic, harmed, or shown in a way their devotees would find mocking. Keep each
     god's traditional marks: Vishnu's and Krishna's blue skin, Shiva's third eye, crescent moon and snake, a
     Vaishnava U-shaped tilak or Shaiva ash lines as the story's tradition has them.
@@ -104,7 +125,7 @@ Use one when the user names it, or asks for that look in other words.
   - **Say a god's skin colour in every still they're in** when the Short has two dark or blue gods: with Shani in
     the Short, Vishnu came out with Shani's blue-black skin until his still said "his bright light sky-blue skin
     exactly as on his character sheet".
-  - **What H3 got wrong, and the words that fixed it** (the Ganesha and Shani Short, 2026-11-28, 4 of 15 clips):
+  - **If a shot is ever made with H3 instead, what it got wrong, and the words that fixed it** (the Ganesha and Shani Short, 2026-11-28, 4 of 15 clips):
     - an expression drifts: a mother's horror turned into a smile mid-line. Say it holds: "Parvati stays frozen in
       horror the whole time: her eyes stay wide and full of tears and her mouth stays open in a cry";
     - a push in pulls a character toward the camera: Shani's wife walked in front of him. Say "stays standing
