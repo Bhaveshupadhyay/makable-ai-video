@@ -74,6 +74,9 @@ class Scene(BaseModel):
     end: float | None = None
     shot: Shot | None = None  # in an animated Short: what's shown, drawn and animated into its footage
     sounds: list[Cue] = []  # its sound effects, from the run's sound library
+    # Seconds of pause after its narration, before the next scene. Shorter (0.1) where its line runs on into the next,
+    # so quick cuts don't break up one sentence.
+    pause: float = Field(GAP, ge=0, le=2)
 
 
 class Script(BaseModel):
@@ -166,7 +169,7 @@ def words(text: str) -> int:
 def on_screen(scene: Scene, silent: bool = False) -> float:
     """How long a scene lasts, in seconds, near enough: as long as its narration and a pause. In a video without a
     voice (`silent`), its stretch plays at its own speed, or slower if its words take longer to read."""
-    said = words(scene.text) / WORDS_PER_SECOND + GAP
+    said = words(scene.text) / WORDS_PER_SECOND + (GAP if silent else scene.pause)
     if silent and scene.start is not None and scene.end is not None:
         return max(scene.end - scene.start, said)
     return said

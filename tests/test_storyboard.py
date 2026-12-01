@@ -197,3 +197,13 @@ def test_each_hook_has_a_kind_of_hook() -> None:
 def test_a_demo_without_an_intro_needs_no_intro_line() -> None:
     script = storyboard()
     assert "The intro line is empty" not in check(script, {}, intro=False)[0]
+
+
+def test_a_scene_with_a_shorter_pause_is_on_screen_for_less() -> None:
+    from shorts.script import Scene, on_screen
+
+    usual = Scene(text="one two three four five", footage="shot-01")
+    quick = usual.model_copy(update={"pause": 0.1})
+    assert on_screen(usual) == pytest.approx(2.35)
+    assert on_screen(quick) == pytest.approx(2.1)
+    assert on_screen(quick, silent=True) == pytest.approx(2.35)  # read, not heard: its own pace

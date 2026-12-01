@@ -57,6 +57,8 @@ or outro: the video opens on its first shot and ends on its last.
   and Omni left it clean. Omni's clips are 4, 6 or 8 s at $0.07 a second, so keep those lines under 5.5 s (about 13 words),
   and use no more than five such shots. It takes no `end_still`.
 - **`intro_line`** and **`outro_line`** stay empty: the hook is shot 1's text, and the sign-off is the last shot's.
+- **`pause`:** seconds of silence after the line, before the next shot (0.35 unless you say otherwise). 0.1 where the
+  sentence runs on into the next shot, so a quick cut doesn't break it up.
 - **`sounds`:** the scene's sound effects from the user's sound library (`{"sound": "fire", "under": true}`,
   `{"sound": "sub-boom", "at": "क्रोध"}`), as [sounds.md](sounds.md) says. Leave it out when there's no library.
 

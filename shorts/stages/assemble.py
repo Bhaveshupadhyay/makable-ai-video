@@ -54,12 +54,14 @@ CARD_SHORTEST = 2.0  # seconds a card is on screen, at least, in a video without
 
 
 def made_from(script: Script) -> dict[str, Any]:
-    """The script, as the video's fingerprint has it: a scene without sound effects as it was before scenes could have
-    them, so a video made then isn't made again."""
+    """The script, as the video's fingerprint has it: a scene without sound effects, or with the usual pause, as it was
+    before scenes could have them, so a video made then isn't made again."""
     dumped = script.model_dump()
     for scene in dumped["scenes"]:
         if not scene["sounds"]:
             del scene["sounds"]
+        if scene["pause"] == GAP:
+            del scene["pause"]
     return dumped
 
 
@@ -235,7 +237,7 @@ class Assemble(Stage):
                 )
             else:
                 speech = run.path(narration_file(index))
-                length = whole_frames(duration(speech) + GAP + tail)
+                length = whole_frames(duration(speech) + scene.pause + tail)
                 part = Part(
                     footage, length, speech, without(scene.caption or scene.text), speech_span(speech)
                 )  # words alone
