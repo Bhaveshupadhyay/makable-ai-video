@@ -116,7 +116,7 @@ Write `script.json` as [references/script.md](references/script.md) says, with t
 - the `style`, one sentence every image starts with;
 - the `characters`, each with a `look`;
 - the scenes: 4 to 6 with Omni, 6 to 8 with H3 (its clips are best at 5 s or less), or for a devotional Short
-  of about 60 s, 15 to 18 with H3, 6 or 7 in its first 10 seconds ([references/story.md](references/story.md)). Each has its narration
+  of about 60 s, 17 to 22 with H3, 6 or 7 in its first 10 seconds ([references/story.md](references/story.md)). Each has its narration
   (`text`, with emotion tags if the narrator performs them), its `caption` (Hinglish for a Hindi line, numbers in
   digits), its footage name (`shot-01`, …), and its `shot`: the `still`, the `motion`, who's in it, whether it
   `follows` the shot before, and with H3 an `end_still` where the shot must end exactly;

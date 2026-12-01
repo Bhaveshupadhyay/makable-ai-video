@@ -207,3 +207,31 @@ def test_a_scene_with_a_shorter_pause_is_on_screen_for_less() -> None:
     assert on_screen(usual) == pytest.approx(2.35)
     assert on_screen(quick) == pytest.approx(2.1)
     assert on_screen(quick, silent=True) == pytest.approx(2.35)  # read, not heard: its own pace
+
+
+def quick(number: int, words: int) -> Scene:
+    return shot(number, words=words).model_copy(update={"pause": 0.1})
+
+
+def devotional(*scenes: Scene, hook_scenes: int = 3) -> Script:
+    return storyboard(*scenes).model_copy(update={"format": "devotional", "hook_scenes": hook_scenes})
+
+
+OPENING = [quick(number, 4) for number in range(1, 7)]  # 1.7 s each
+EARLY = [quick(number, 7) for number in range(7, 13)]  # 2.9 s each, to about 27 s
+REST = [shot(number, words=11) for number in range(13, 20)]
+
+
+def test_a_devotional_storyboard_that_fits() -> None:
+    assert check(devotional(*OPENING, *EARLY, *REST), {}, kind="animated", animator="h3") == ([], [])
+
+
+def test_a_devotional_storyboard_that_opens_slowly() -> None:
+    slow = [quick(1, 7), quick(2, 7), quick(3, 4), *OPENING[3:], shot(7, words=11), *EARLY[1:], *REST]
+    _, warnings = check(devotional(*slow), {}, kind="animated", animator="h3")
+    assert warnings == [
+        "The hook (scenes 1 to 3) has 18 words: 13 at most, so it's over by about 5 s",
+        "Scene 1 starts at about 0 s and is on screen about 2.9 s: 2.5 s at most there (split it at a comma)",
+        "Scene 2 starts at about 3 s and is on screen about 2.9 s: 2.5 s at most there (split it at a comma)",
+        "Scene 7 starts at about 13 s and is on screen about 4.8 s: 3.3 s at most there (split it at a comma)",
+    ]

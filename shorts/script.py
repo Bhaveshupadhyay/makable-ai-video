@@ -95,6 +95,10 @@ class Script(BaseModel):
     # An animated Short's storyboard: the look of every image, in a sentence, and who appears in its shots
     style: str = ""
     characters: list[Character] = []
+    # An animated Short told another way than a 30-second fact: "devotional", a story from the scriptures of about a
+    # minute, in quick shots, held to its own opening (`check_devotional`)
+    format: Literal["", "devotional"] = ""
+    hook_scenes: int = Field(1, ge=1)  # how many scenes, from the first, the hook is said over
     # Other versions of the opening line, by an id of their own ("H2": ...), for testing hooks, and the id of the one
     # this video opens with ("H1"), which metadata.json notes for the insights to compare
     hooks: dict[str, str] = {}
@@ -136,6 +140,14 @@ SHOT_SECONDS = (4.0, 8.0)
 # H3's: it's at its best on clips of 5 s or less, quicker to make and with less drift, so more and shorter shots
 H3_SHOTS = (6, 8)
 H3_SHOT_SECONDS = (3.0, 6.5)
+
+# A devotional Short's: quick shots, for most viewers leave in its first 10 s or so
+DEVOTIONAL_SHOTS = (15, 22)
+DEVOTIONAL_NARRATION = 60
+DEVOTIONAL_SHORTEST = 1.0  # seconds: a clip is longer, and cut
+DEVOTIONAL_HOOK_WORDS = 13
+# From the start to these seconds, the longest a shot is on screen (a little over the story.md's 2 and 3 s: it's a guess)
+DEVOTIONAL_PACE = ((10.0, 2.5), (25.0, 3.3))
 
 
 def storyboard_limits(animator: str) -> tuple[tuple[int, int], tuple[float, float]]:
@@ -243,11 +255,13 @@ def check(
         warnings.append(f"The end card's line has {words(script.outro_line)} words: keep it to {CARD_WORDS}")
     elif words(script.outro_line) > OUTRO_WORDS:
         warnings.append(f"The outro line has {words(script.outro_line)} words: keep it to {OUTRO_WORDS} or fewer")
-    shots = storyboard_limits(animator)[0]
+    devotional = animated and script.format == "devotional"
+    shots = DEVOTIONAL_SHOTS if devotional else storyboard_limits(animator)[0]
     if animated and not shots[0] <= len(script.scenes) <= shots[1]:
         warnings.append(
-            f"The script has {len(script.scenes)} shots: {shots[0]} to {shots[1]} tell a 30-second story"
-            + (" with H3's short clips" if animator == "h3" else "")
+            f"The script has {len(script.scenes)} shots: {shots[0]} to {shots[1]} tell a "
+            + ("devotional story" if devotional else "30-second story")
+            + (" with H3's short clips" if animator == "h3" and not devotional else "")
         )
     elif not animated and not SCENES[0] <= len(script.scenes) <= SCENES[1]:
         warnings.append(f"The script has {len(script.scenes)} scenes: {SCENES[0]} to {SCENES[1]} tell a minute's story")
@@ -280,7 +294,7 @@ def check(
         before.append((scene.start, scene.end, number))
 
     known = [length for length in lengths.values() if length is not None]
-    target = ANIMATED_NARRATION if animated else min(NARRATION, sum(known)) if known else NARRATION
+    target = DEVOTIONAL_NARRATION if devotional else ANIMATED_NARRATION if animated else min(NARRATION, sum(known)) if known else NARRATION
     if silent:
         seconds = sum(on_screen(scene, silent) for scene in script.scenes)
         long = f"The scenes last about {seconds:.0f} s"
@@ -301,6 +315,8 @@ def check(
     check_hook(script, errors, warnings, opens=opens)
     if animated:
         check_storyboard(script, errors, warnings, animator)
+        if devotional:
+            check_devotional(script, warnings)
     check_sounds(script, errors, warnings, sounds, music=music, silent=silent)
     return errors, warnings
 
@@ -410,10 +426,32 @@ def shot_seconds(scene: Scene) -> float:
     return on_screen(scene)
 
 
+def check_devotional(script: Script, warnings: list[str]) -> None:
+    """Whether a devotional Short opens fast enough, added to `warnings`: its hook's words, and how long each shot is
+    on screen in its first 25 seconds."""
+    said = sum(words(scene.text) for scene in script.scenes[: script.hook_scenes])
+    if said > DEVOTIONAL_HOOK_WORDS:
+        warnings.append(
+            f"The hook (scenes 1 to {script.hook_scenes}) has {said} words: {DEVOTIONAL_HOOK_WORDS} at most, so it's over by about 5 s"
+        )
+    at = 0.0
+    for number, scene in enumerate(script.scenes, 1):
+        seconds = shot_seconds(scene)
+        longest = next((longest for until, longest in DEVOTIONAL_PACE if at < until), None)
+        if longest is not None and seconds > longest + 0.05:
+            warnings.append(
+                f"Scene {number} starts at about {at:.0f} s and is on screen about {seconds:.1f} s: {longest:g} s at most there "
+                "(split it at a comma)"
+            )
+        at += seconds
+
+
 def check_storyboard(script: Script, errors: list[str], warnings: list[str], animator: str = "omni") -> None:
     """What's wrong with an animated Short's storyboard, added to `errors` and `warnings` (see `check`): its style,
     its characters, and each scene's shot."""
     lasts = storyboard_limits(animator)[1]
+    if script.format == "devotional":
+        lasts = (DEVOTIONAL_SHORTEST, lasts[1])
     if not script.style.strip():
         errors.append('The storyboard has no style: one sentence on how every image looks ("Stylized 3D CGI, ...")')
     names = [character.name for character in script.characters]

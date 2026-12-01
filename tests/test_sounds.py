@@ -196,3 +196,7 @@ def test_the_usual_pause_isnt_in_the_fingerprint_and_a_shorter_one_is() -> None:
     assert "pause" not in made_from(script)["scenes"][0]
     script.scenes[0].pause = 0.1
     assert made_from(script)["scenes"][0]["pause"] == 0.1
+
+
+def test_what_a_script_is_checked_as_isnt_in_the_fingerprint() -> None:
+    assert not {"format", "hook_scenes"} & made_from(scripted([])).keys()
