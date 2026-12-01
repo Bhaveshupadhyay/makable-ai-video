@@ -171,6 +171,7 @@ SAID = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF]|#\w")  # emoji and hash
 TAGS_A_VIDEO = 3  # at most: a tag here and there lands, one on every line sounds put on
 CUES_A_SCENE = 3  # sound effects in one scene, at most, before it sounds busy
 SECONDS_A_SOUND = 2.5  # a one-off sound every 2.5 s at most, on average: a good Short has one every 4 or so
+SHIMMERS = 1  # shimmers in a video, at most: more sound put on
 HUSHES = 2  # moments the music drops out, at most: it works because it's rare
 
 
@@ -318,15 +319,23 @@ def check(
         check_storyboard(script, errors, warnings, animator)
         if devotional:
             check_devotional(script, warnings)
-    check_sounds(script, errors, warnings, sounds, music=music, silent=silent)
+    check_sounds(script, errors, warnings, sounds, music=music, silent=silent, opens=opens)
     return errors, warnings
 
 
 def check_sounds(
-    script: Script, errors: list[str], warnings: list[str], library: "Library | None", *, music: bool, silent: bool
+    script: Script,
+    errors: list[str],
+    warnings: list[str],
+    library: "Library | None",
+    *,
+    music: bool,
+    silent: bool,
+    opens: bool,
 ) -> None:
     """What's wrong with the scenes' sound effects, added to `errors` and `warnings` (see `check`): sounds the
-    library doesn't have, words a scene doesn't say, and too many sounds for a scene or a video."""
+    library doesn't have, words a scene doesn't say, too many sounds for a scene or a video, and a shimmer in the hook
+    (the first `hook_scenes`, or none of the scenes if the video `opens` with an intro)."""
     from .sounds import MOMENTS, word_time
 
     cues = [(number, scene, cue) for number, scene in enumerate(script.scenes, 1) for cue in scene.sounds]
@@ -339,12 +348,15 @@ def check_sounds(
         )
         return
     names = library.names()
+    shimmers = []  # the scene of each, whichever take it asks for
     for number, scene in enumerate(script.scenes, 1):
         if len(scene.sounds) > CUES_A_SCENE:
             warnings.append(f"Scene {number} has {len(scene.sounds)} sounds: keep it to {CUES_A_SCENE} or fewer")
     for number, scene, cue in cues:
         where = f"Scene {number}'s sound {cue.sound!r}"
         found = library.find(cue.sound)
+        if found and found[0].name == "shimmer":
+            shimmers.append(number)
         if found is None:
             close = difflib.get_close_matches(cue.sound, names, 3)
             hint = f" (did you mean {', '.join(close)}?)" if close else ""
@@ -381,6 +393,14 @@ def check_sounds(
             f"{once} sounds in about {seconds:.0f} s, one every {seconds / once:.1f} s: more than one every "
             f"{SECONDS_A_SOUND:g} s gets busy (a good Short has one every 4 or so)"
         )
+    if len(shimmers) > SHIMMERS:
+        scenes = ", ".join(map(str, shimmers))
+        warnings.append(
+            f"{len(shimmers)} shimmers (scenes {scenes}): {SHIMMERS} at most, where something divine appears on screen"
+        )
+    if not opens:
+        for number in sorted({number for number in shimmers if number <= script.hook_scenes}):
+            warnings.append(f"Scene {number} has a shimmer in the hook: use a braam or an impact there, or nothing")
     hushed = sum(1 for _, _, cue in cues if cue.hush and not cue.under)
     if hushed > HUSHES:
         warnings.append(f"The music drops out {hushed} times: keep it to {HUSHES}, for the biggest moments")
