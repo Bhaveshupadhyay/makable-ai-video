@@ -202,16 +202,37 @@ def test_what_a_script_is_checked_as_isnt_in_the_fingerprint() -> None:
     assert not {"format", "hook_scenes"} & made_from(scripted([])).keys()
 
 
-def test_more_than_one_shimmer_is_warned_about(tmp_path: Path) -> None:
-    folder = library(tmp_path / "sounds")
-    kept = json.loads((folder / "sounds.json").read_text())
-    takes = [{"file": f"shimmer{n}.mp3", "length": 3.0, "peak_at": 0.5} for n in ("", "-2")]
+def with_shimmer(folder: Path) -> Library:
+    """The small library, with a shimmer too: its takes' file names don't all say so."""
+    kept = json.loads((library(folder) / "sounds.json").read_text())
+    takes = [{"file": f"{name}.mp3", "length": 3.0, "peak_at": 0.5} for name in ("glimmer", "shimmer-2", "sparkle")]
     kept["sounds"].append({"name": "shimmer", "kind": "divine", "loop": False, "volume": -8, "takes": takes})
     (folder / "sounds.json").write_text(json.dumps(kept))
-    cues = [Cue(sound="shimmer"), Cue(sound="shimmer-2", at="end")]
+    return Library.load(folder)
 
-    def warned(some: list[Cue]) -> list[str]:
-        return [w for w in check(scripted(some), {}, sounds=Library.load(folder))[1] if "shimmers" in w]
 
-    assert warned(cues[:1]) == []
-    assert warned(cues) == ["2 shimmers (scenes 1, 1): 1 at most, where something divine appears on screen"]
+def test_more_than_one_shimmer_is_warned_about(tmp_path: Path) -> None:
+    found = with_shimmer(tmp_path / "sounds")
+
+    def warned(*names: str) -> list[str]:
+        scenes = [[], *([Cue(sound=name)] for name in names)]
+        return [w for w in check(scripted(*scenes), {}, sounds=found)[1] if "shimmer" in w]
+
+    assert warned("shimmer") == []
+    two = ["2 shimmers (scenes 2, 3): 1 at most, where something divine appears on screen"]
+    assert warned("shimmer", "shimmer-2") == two
+    assert warned("glimmer", "sparkle") == two  # takes named after something else
+    assert warned("shimmer", "boom") == []
+
+
+def test_a_shimmer_in_the_hook_is_warned_about(tmp_path: Path) -> None:
+    found = with_shimmer(tmp_path / "sounds")
+
+    def warned(script: Script, *, intro: bool = False) -> list[str]:
+        return [w for w in check(script, {}, sounds=found, intro=intro)[1] if "shimmer" in w]
+
+    script = scripted([], [Cue(sound="sparkle")], [])
+    assert warned(script) == []  # the hook is the first scene
+    script.hook_scenes = 2
+    assert warned(script) == ["Scene 2 has a shimmer in the hook: use a braam or an impact there, or nothing"]
+    assert warned(script, intro=True) == []  # the intro is the hook

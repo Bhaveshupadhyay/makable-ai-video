@@ -69,8 +69,9 @@ This comes from a devotional Short that does it well: 33 sounds in 2:18, about o
 
 ## How many
 
-- **About one every 4 seconds, never to make up the number.** A 60-second Short has 12 to 15 one-off sounds at most, plus background sounds under the
-  shots whose place has a sound. check-script warns at more than one one-off sound every 2.5 seconds.
+- **About one every 4 seconds, never to make up the number.** A 60-second Short has about 12 to 15 one-off sounds,
+  or fewer, plus background sounds under the shots whose place has a sound. check-script warns only
+  when it's busy, at more than one one-off sound every 2.5 seconds.
 - **At most 3 in a scene,** and usually 1 or 2: a background sound and one hit.
 - **One or two hushes in a video,** for the biggest moments only.
 - **The hook's shot gets one:** a `braam` or `impact` on its cut, never a `shimmer`.
@@ -110,10 +111,10 @@ Each scene has a `sounds` list:
 - `hush`: seconds the music drops out before the sound lands, 1 to 2. It's only for the one or two biggest hits.
 
 `makable-shorts check-script` lists each scene's sounds. It errors on a sound the library doesn't have (and says the
-closest names), on a word the scene doesn't say, and on seconds outside the scene. It warns on too many sounds, on more than one
-shimmer, on a background sound played once, and on a hush with no music. When the video is assembled, its log prints each sound's
-time. To make all of them louder or quieter together, use `new RUN --sounds-volume DB` (for example -3), then `run`
-again; only `assemble` is redone.
+closest names), on a word the scene doesn't say, and on seconds outside the scene. It warns on too many sounds,
+on more than one shimmer or one in the hook, on a background sound played once, and on a hush with no music. When the video is
+assembled, its log prints each sound's time. To make all of them louder or quieter together, use `new RUN --sounds-volume DB` (for
+example -3), then `run` again; only `assemble` is redone.
 
 H3's clips carry sound of their own (`--effects`). Leave it off: in the devotional style, every clip came back with the
 same chant, whatever the shot showed. The library's sounds are chosen for the moment.
