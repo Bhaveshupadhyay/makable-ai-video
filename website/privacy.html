@@ -13,6 +13,7 @@ h1{font-size:2rem;line-height:1.2;margin:0 0 8px}
 h2{font-size:1.15rem;margin:36px 0 8px}
 p,li{color:#c9c6c1}
 a{color:#ff7a5c}
+code{font-size:.9em;color:#e9e7e4}
 .muted{color:#8d8a86;font-size:.9rem}
 </style>
 </head>
@@ -25,12 +26,27 @@ a{color:#ff7a5c}
 
 <h2>What it accesses with your Google sign-in</h2>
 <ul>
-<li><strong>YouTube</strong>: to upload the videos you make, schedule them, and read their view and retention numbers so the next video can learn from them.</li>
-<li><strong>Google Drive</strong>: to copy the files of each video you make (images, clips, audio, scripts and the finished video) into a folder in your own Drive, as a backup.</li>
+<li><strong>YouTube</strong>: the plugin asks only for YouTube access, to upload the videos you make, schedule them, and read their view and retention numbers so the next video can learn from them.</li>
+<li><strong>Google Drive</strong> (optional, outside the plugin): if you set up a backup with <a href="https://rclone.org">rclone</a> using this app's sign-in, rclone copies each video's files (images, clips, audio, scripts and the finished video) into a folder in your own Drive. The plugin itself never asks for Drive access.</li>
 </ul>
 
 <h2>Where your data goes</h2>
-<p>Sign-in tokens are stored only on your machine or as secrets in your own GitHub repository. Video files and numbers go between your computer or runner and your own YouTube channel and Drive. Nothing is sold, shared with third parties or used for advertising.</p>
+<p>Sign-in tokens are stored only on your machine (<code>~/.config/makable-shorts/accounts/</code>) or as secrets in your own GitHub repository. Video files go between your computer or runner and your own YouTube channel and, if you set it up, your own Drive. Nothing is sold or used for advertising.</p>
+<p>Some steps send data to services <em>you choose</em>, under your own accounts and keys, and under those services' own privacy policies:</p>
+<ul>
+<li><strong>Anthropic (Claude)</strong>: writes scripts and reviews videos, so it sees your prompts, scripts, frames from your recordings and, when you ask for a review, your videos' YouTube numbers.</li>
+<li><strong>Google (Gemini and Vertex AI)</strong>: makes images, clips and narration from your scripts and prompts.</li>
+<li><strong>ElevenLabs</strong>: if you choose it as the narrator, it receives the narration text and your voice sample.</li>
+<li><strong>HeyGen</strong>: if you choose it to film you, it receives your photo and the script.</li>
+<li><strong>Modal</strong>: if you host models there (voice, animation), it receives the text, images and voice samples those models need.</li>
+</ul>
+<p>Choosing the free local voice (Kokoro) or no voice keeps narration on your machine.</p>
+
+<h2>What is kept, and for how long</h2>
+<p>Each video's files, and any YouTube numbers you fetch (saved as <code>insights/youtube.json</code> in the run's folder), stay in that folder on your machine until you delete it. Nothing expires on its own. To remove them, delete the run's folder (and its copy in your Drive, if you back up there).</p>
+
+<h2>This website</h2>
+<p>This site uses Google Analytics to count page views and clicks. You can block it with any content blocker without losing anything.</p>
 
 <h2>Removing access</h2>
 <p>You can revoke access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, and delete the stored tokens from your machine or repository.</p>
