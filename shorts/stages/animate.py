@@ -285,7 +285,7 @@ def shots(run: Run, settings: Settings) -> list[tuple[str, Path, Path | None, st
                 scene.footage,
                 still,
                 end if end and end.exists() else None,
-                motion_prompt(script.style, shot.motion),
+                motion_prompt(script.style, shot.motion, cinematic=script.format == "devotional"),
                 shown,
             )
         )

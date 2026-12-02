@@ -40,7 +40,7 @@ The shape:
    wants to write: "कमेंट में जय श्री गणेश ज़रूर लिखें।" No subscribe animation over it. The last shot can echo the first, so the video loops.
 
 About 60 seconds is the length the user wants for these: 150 to 160 words at the 2.4 words a second below, 17 to
-22 shots, 6 or 7 of them in the first 10 seconds and 5 or 6 more by 25 s, with H3. Set `format` to `devotional` in the script.
+25 shots, 6 or 7 of them in the first 10 seconds and 5 or 6 more by 25 s, with Omni. Set `format` to `devotional` in the script.
 
 **Where stories come from.** The scriptures and their traditional retellings: the Bhagavata Purana, Vishnu Purana,
 Shiva Purana, Ramayana and Mahabharata, and the Gita Press (Gorakhpur) Hindi editions of them. Good ones are short
@@ -75,7 +75,7 @@ character is moved.
 
 - Hindi: everyday Hindi, as people speak it, with English words where they'd use them (स्पीड, फैक्ट्स). Numbers
   in words, as said (पच्चीस, अस्सी), so the narrator says them right; the captions show them as digits (25, 80).
-- About 2.5 words a second, and a short pause after each line. With Omni, each shot's line is said in 4 to 8
-  seconds: 10 to 19 words. With H3, in 3 to 6.5 seconds: 7 to 15 words, and 11 or fewer for its best, 5 seconds or
+- About 2.5 words a second, and a short pause after each line. With Omni, each shot's line is said in 3 to 8
+  seconds: 7 to 19 words. With H3, in 3 to 6.5 seconds: 7 to 15 words, and 11 or fewer for its best, 5 seconds or
   less. The check warns otherwise.
 - A tag or two where the feeling helps (`[surprise-wa]` on the hook, a `[sigh]`): no more than three in the video.

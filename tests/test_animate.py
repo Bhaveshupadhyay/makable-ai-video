@@ -13,7 +13,7 @@ from shorts.orchestrator import run_all, run_stage, status
 from shorts.run import FINAL, Run, Settings
 from shorts.script import Character, Scene, Script, Shot
 from shorts.stages import STAGES, producer
-from shorts.stages.animate import choose, compare, image_prompts, more_takes, prompts
+from shorts.stages.animate import choose, compare, image_prompts, more_takes, prompts, shots
 from shorts.stages.assemble import Assemble
 from shorts.stages.base import CURRENT, EDITED, STALE, NotReady, states
 from shorts.stages.bring_in import bring_in
@@ -182,7 +182,7 @@ def test_drawing_costs_cents_so_run_draws_nothing_on_its_own(animated: Run, draw
 
 
 def test_a_clip_is_as_long_as_its_shot_needs() -> None:
-    assert [clip_seconds(seconds) for seconds in (2.0, 4.0, 4.3, 5.95, 6.5, 9.0)] == [4, 4, 6, 6, 8, 8]
+    assert [clip_seconds(seconds) for seconds in (2.0, 4.0, 4.3, 5.95, 6.5, 9.0)] == [3, 4, 5, 6, 8, 10]
     # H3 makes clips in half seconds, so a short shot asks for a short clip: quicker, and less drift
     assert ANIMATORS["h3"].price("480p") < ANIMATORS["h3"].price("720p") == ANIMATORS["h3"].per_second
     shown = (2.0, 3.0, 3.35, 4.6, 5.35, 7.0, 12.0)
@@ -283,7 +283,7 @@ def test_you_can_animate_the_stills_yourself_and_bring_the_clips_in(animated: Ru
     run_stage(animated, "stills")
     lines = prompts(animated)
     assert len(lines) == 3
-    assert lines[0].startswith("shot-01 (4 s): ")
+    assert lines[0].startswith("shot-01 (3 s): ")
     assert "What happens: motion 1" in lines[0]
 
 
@@ -543,8 +543,6 @@ def test_h3_sends_its_key_only_over_https(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def test_an_end_still_the_script_no_longer_asks_for_isnt_used(animated: Run, drawn: list, tmp_path: Path) -> None:
-    from shorts.stages.animate import shots
-
     animated.save_settings(animated.settings().model_copy(update={"animator": "h3"}))
     run_stage(animated, "cast")
     run_stage(animated, "stills")
@@ -603,3 +601,40 @@ def test_a_devotional_short_plays_its_music_once_with_no_subscribe_animation(
     run_stage(animated, "assemble")
     # each line is 2 s of a 2.33 s scene: in the gap after scene 1's the music is over, after the first 2 s
     assert mean_volume(animated.path(FINAL), 2.2, 2.3) < -60
+
+
+@needs_ffmpeg
+def test_a_devotional_shorts_clips_play_faster_than_real_time(
+    animated: Run, drawn: list, animated_by: list, tmp_path: Path
+) -> None:
+    script = storyboard()
+    script.format = "devotional"
+    (tmp_path / "script.json").write_text(script.model_dump_json())
+    bring_in(animated, "script", [tmp_path / "script.json"])
+    run_stage(animated, "cast")
+    run_stage(animated, "stills")
+    bring_in(animated, "narration", [speech(tmp_path / f"{n}.wav", 2, 300 + 100 * n) for n in (1, 2, 3)])
+    run_stage(animated, "animate")
+    parts = Assemble().parts(animated, animated.settings(), animated.script(), tmp_path)
+    assert [round(part.speed, 1) for part in parts] == [1.3, 1.3, 1.2]  # 3 s clips over 2.35 s, and 4 s over 3.35 s
+    again = animated.script()
+    again.scenes[1].footage = "shot-01"  # it goes on from where the first scene's faster stretch ended
+    parts = Assemble().parts(animated, animated.settings(), again, tmp_path)
+    assert parts[0].end is not None and parts[1].start == pytest.approx(parts[0].end)
+    silent = animated.settings().model_copy(update={"narrator": "none"})
+    parts = Assemble().parts(animated, silent, animated.script(), tmp_path)
+    assert all(part.speed > 1 for part in parts)
+
+
+def test_a_devotional_shorts_clips_are_asked_for_as_film_takes(
+    animated: Run, drawn: list, animated_by: list, tmp_path: Path
+) -> None:
+    run_stage(animated, "cast")
+    run_stage(animated, "stills")
+    settings = animated.settings().model_copy(update={"narrator": "none"})  # (so the shots need no narration)
+    for format, rule in (("", "exactly as drawn"), ("devotional", "operated, never locked off")):
+        script = storyboard()
+        script.format = format
+        (tmp_path / "script.json").write_text(script.model_dump_json())
+        bring_in(animated, "script", [tmp_path / "script.json"])
+        assert all(rule in prompt for _, _, _, prompt, _ in shots(animated, settings))

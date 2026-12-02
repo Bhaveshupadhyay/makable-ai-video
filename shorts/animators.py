@@ -28,7 +28,7 @@ from urllib.parse import urlsplit
 # Omni's versions, by the short names takes use
 OMNI_MODELS = {"1.1": "gemini-omni-1.1-flash-preview", "1.2": "gemini-omni-1.2-flash"}
 OMNI_PER_SECOND = 0.07  # dollars
-CLIP_SECONDS = (4, 6, 8)  # Omni's clip lengths: the shortest that covers its shot is asked for
+CLIP_SECONDS = (3, 4, 5, 6, 8, 10)  # Omni's clip lengths (any whole second, 3 to 15): the shortest that covers its shot
 # H3's: it makes up to 15 s, but short clips are quicker and drift less, so a long line is better split into shots
 H3_SECONDS = (3.0, 4.5, 5.0, 6.5, 8.0, 10.0)
 H3_PRICES = {"480p": 0.019}  # a 4.5 s clip at 480p: about 77 s of GPU time
@@ -40,6 +40,15 @@ H3_SOUND = (
 MOTION_RULES = (
     "Animate this exact image as the first frame: keep every character's face, body, clothes and colours, and the "
     "place, exactly as drawn. No text on screen, no music, no speech."
+)
+
+# A devotional Short's: a film shot, whose camera and people move. "Exactly as drawn" holds them, and the place, still
+CINEMATIC_RULES = (
+    "Animate this image as the opening frame of one shot of a live-action epic film: one continuous take, no cuts, no "
+    "dissolves, no morphing. Every person keeps the same face, body, costume and colours as they move. Real weight and "
+    "physics: cloth, hair, water, dust and debris react to every movement, with natural motion blur. The camera is "
+    "operated, never locked off. Constant movement from the very first frame, at real speed, never slow motion. "
+    "No text on screen, no music, no speech."
 )
 
 
@@ -73,8 +82,8 @@ def clip_seconds(shown: float, lengths: tuple[float, ...] = CLIP_SECONDS) -> flo
     return next((seconds for seconds in lengths if seconds >= shown - 0.05), lengths[-1])
 
 
-def motion_prompt(style: str, motion: str) -> str:
-    return f"{MOTION_RULES} Style: {style}. What happens: {motion}"
+def motion_prompt(style: str, motion: str, *, cinematic: bool = False) -> str:
+    return f"{CINEMATIC_RULES if cinematic else MOTION_RULES} Style: {style}. What happens: {motion}"
 
 
 def _omni(still: Path, end: Path | None, prompt: str, seconds: float, out: Path, model: str) -> Path:

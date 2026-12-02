@@ -198,8 +198,11 @@ def test_the_usual_pause_isnt_in_the_fingerprint_and_a_shorter_one_is() -> None:
     assert made_from(script)["scenes"][0]["pause"] == 0.1
 
 
-def test_what_a_script_is_checked_as_isnt_in_the_fingerprint() -> None:
-    assert not {"format", "hook_scenes"} & made_from(scripted([])).keys()
+def test_what_a_script_is_checked_by_isnt_in_the_fingerprint() -> None:
+    script = scripted([])
+    assert not {"format", "hook_scenes"} & made_from(script).keys()
+    script.format = "devotional"  # its clips play faster
+    assert made_from(script)["format"] == "devotional"
 
 
 def with_shimmer(folder: Path) -> Library:

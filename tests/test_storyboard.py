@@ -90,9 +90,9 @@ def test_each_shot_fits_a_clip_and_the_short_its_length() -> None:
     assert warnings == [
         "The script has 3 shots: 4 to 6 tell a 30-second story",
         "The narration is about 16 s long: aim for about 30 s",
-        "Scene 1's shot is about 1.5 s: 4 to 8 s fits the clips a video model makes (say more over it, or join it to "
+        "Scene 1's shot is about 1.5 s: 3 to 8 s fits the clips a video model makes (say more over it, or join it to "
         "the next)",
-        "Scene 3's shot is about 10.3 s: 4 to 8 s fits the clips a video model makes (say less, or split it)",
+        "Scene 3's shot is about 10.3 s: 3 to 8 s fits the clips a video model makes (say less, or split it)",
     ]
 
 
@@ -101,8 +101,8 @@ def test_with_h3_a_short_has_more_and_shorter_shots() -> None:
     script = storyboard(*(shot(number, words=7) for number in range(1, 7)))
     _, warnings = check(script, {}, kind="animated", animator="h3")
     assert "shot is about" not in " ".join(warnings) and "shots:" not in " ".join(warnings)
-    _, warnings = check(script, {}, kind="animated")  # Omni's clips are 4 s at least, and 6 shots is its most
-    assert "Scene 1's shot is about 3.1 s: 4 to 8 s fits the clips a video model makes" in " ".join(warnings)
+    _, warnings = check(script, {}, kind="animated")  # Omni makes 3 s clips too
+    assert "shot is about" not in " ".join(warnings)
     _, warnings = check(storyboard(), {}, kind="animated", animator="h3")
     assert "The script has 5 shots: 6 to 8 tell a 30-second story with H3's short clips" in warnings
 
@@ -223,12 +223,12 @@ REST = [shot(number, words=11) for number in range(13, 20)]
 
 
 def test_a_devotional_storyboard_that_fits() -> None:
-    assert check(devotional(*OPENING, *EARLY, *REST), {}, kind="animated", animator="h3") == ([], [])
+    assert check(devotional(*OPENING, *EARLY, *REST), {}, kind="animated") == ([], [])
 
 
 def test_a_devotional_storyboard_that_opens_slowly() -> None:
     slow = [quick(1, 7), quick(2, 7), quick(3, 4), *OPENING[3:], shot(7, words=11), *EARLY[1:], *REST]
-    _, warnings = check(devotional(*slow), {}, kind="animated", animator="h3")
+    _, warnings = check(devotional(*slow), {}, kind="animated")
     assert warnings == [
         "The hook (scenes 1 to 3) has 18 words: 13 at most, so it's over by about 5 s",
         "Scene 1 starts at about 0 s and is on screen about 2.9 s: 2.5 s at most there (split it at a comma)",
@@ -240,13 +240,26 @@ def test_a_devotional_storyboard_that_opens_slowly() -> None:
 def test_a_devotional_hook_may_be_written_whole() -> None:
     script = devotional(*OPENING, *EARLY, *REST)
     script.hooks, script.hook, script.hook_kinds = {"H1": " ".join(s.text for s in OPENING[:3])}, "H1", {"H1": "climax first"}
-    assert check(script, {}, kind="animated", animator="h3") == ([], [])
+    assert check(script, {}, kind="animated") == ([], [])
     script.hooks["H1"] = OPENING[0].text  # or as its first shot's piece
-    assert check(script, {}, kind="animated", animator="h3") == ([], [])
+    assert check(script, {}, kind="animated") == ([], [])
 
 
 def test_a_devotional_storyboard_with_few_opening_shots_and_no_hook_scenes() -> None:
     script = storyboard(*[shot(number, words=10) for number in range(1, 19)]).model_copy(update={"format": "devotional"})
-    _, warnings = check(script, {}, kind="animated", animator="h3")
+    _, warnings = check(script, {}, kind="animated")
     assert "hook_scenes isn't set: say how many scenes the hook is said over, so its words are counted" in warnings
     assert "3 shots start in the first 10 s: 5 at least (6 or 7 is best)" in warnings
+
+
+def test_a_devotional_storyboard_animated_by_h3() -> None:
+    script = devotional(*OPENING, *EARLY, *REST)
+    _, warnings = check(script, {}, kind="animated", animator="h3")
+    assert len(warnings) == 1 and warnings[0].startswith("H3 animates scenes 1, 2, 3")
+    script.scenes[1] = script.scenes[1].model_copy(deep=True)
+    script.scenes[1].shot.animator = "h3-480"  # one shot of an Omni run
+    _, warnings = check(script, {}, kind="animated")
+    assert len(warnings) == 1 and warnings[0].startswith("H3 animates scene 2:")
+    for scene in script.scenes:
+        scene.shot.animator = "omni-1.2"  # every shot of an H3 run
+    assert check(script, {}, kind="animated", animator="h3") == ([], [])
