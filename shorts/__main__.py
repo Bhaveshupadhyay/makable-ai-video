@@ -634,6 +634,9 @@ def main() -> None:
     setup.add_argument("--size", type=size, help="the video's width x height (default 1080x1920)")
     setup.add_argument("--captions", action=argparse.BooleanOptionalAction)
     setup.add_argument("--captions-at", choices=("middle", "bottom"), help="where the captions are (middle)")
+    setup.add_argument(
+        "--instagram-handle", metavar="@NAME", help="also make final-instagram.mp4, with this handle drifting over it"
+    )
 
     me = commands.add_parser("me", help="your own files and choices, kept for every video, and the keys you need")
     for kind, what in (

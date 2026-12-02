@@ -54,6 +54,7 @@ FILMED_OUTRO = "outro/filmed.mp4"
 AVATAR_VOICE = "voice/avatar.wav"
 CARD_NARRATION = {"intro": "narration/intro.wav", "outro": "narration/outro.wav"}  # a card's line, spoken
 FINAL = "final.mp4"
+INSTAGRAM_FINAL = "final-instagram.mp4"  # final.mp4 with your Instagram handle over it (shorts.watermark)
 METADATA = "metadata.json"
 RECORDS = ".records"
 
@@ -164,6 +165,8 @@ class Settings(BaseModel):
     effects: float = Field(0.0, ge=0, le=1)
     captions: bool = True
     captions_at: Literal["middle", "bottom"] = "middle"  # where the captions are: the frame's middle, or low down
+    # your Instagram handle ("@name"): assemble also makes final-instagram.mp4, with it drifting faintly over the video
+    instagram_handle: str | None = None
 
     @property
     def narration_model(self) -> str:
