@@ -32,6 +32,7 @@ from ..run import (
     FILMED_INTRO,
     FILMED_OUTRO,
     FINAL,
+    INSTAGRAM_FINAL,
     METADATA,
     NARRATOR_MODELS,
     PICKS,
@@ -172,7 +173,10 @@ class Assemble(Stage):
         source = fingerprint(
             made_from(script), hashes, settings.size, settings.captions, GAP, TAIL, COLOURS, *kind, *tagged
         )
-        return {FINAL: source, METADATA: source}
+        made = {FINAL: source, METADATA: source}
+        if settings.instagram_handle:
+            made[INSTAGRAM_FINAL] = fingerprint(source, settings.instagram_handle)
+        return made
 
     def card(self, run: Run, settings: Settings, text: str, footage: Path, at: float, out: Path, said: str) -> Part:
         """A card: `text` over the frame `at` seconds into `footage`, while the narration file `said` plays, or in a
@@ -343,6 +347,12 @@ class Assemble(Stage):
                 hushes=hushes,
             )
             seconds = duration(out)
+        if settings.instagram_handle:
+            from ..watermark import watermark
+
+            with writing(run.path(INSTAGRAM_FINAL)) as out:
+                watermark(run.path(FINAL), settings.instagram_handle, out)
+            print(f"Made {run.path(INSTAGRAM_FINAL)}, for Instagram")
         avatar = settings.intro in FILMED or settings.outro in FILMED
         cloned = settings.narrator in (*NARRATOR_MODELS, "import")  # a voice cloned from someone's, or may be
         metadata = {
