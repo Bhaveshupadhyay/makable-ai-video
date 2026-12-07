@@ -164,6 +164,8 @@ class Settings(BaseModel):
     effects: float = Field(0.0, ge=0, le=1)
     captions: bool = True
     captions_at: Literal["middle", "bottom"] = "middle"  # where the captions are: the frame's middle, or low down
+    # how they look: white words with a black outline, or the word being said in big yellow (shorts.captions)
+    caption_style: Literal["plain", "highlight"] = "plain"
 
     @property
     def narration_model(self) -> str:

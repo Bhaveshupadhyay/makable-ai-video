@@ -40,6 +40,20 @@ Use one when the user names it, or asks for that look in other words.
   most (stray rocks in the sky, a blob of a splash). With H3, give those shots an `end_still` that shows where the
   water or the sand ends up. Omni takes no last frame, so with Omni say that end state in the motion instead ("…
   and settles, the water still and level with the brim").
+- **Storybook** (also "2D", "2D cartoon", "flat cartoon", "like those moral-story / bhakti story Reels"): a flat,
+  hand-drawn 2D cartoon in warm sepia, for a simple story with a lesson (a man, an animal, a danger he can't see).
+  The user's choice for these Reels (2026-12-07): it took a devotional story to 3,000 views and 300 likes in two hours.
+
+  > Flat 2D hand-drawn cartoon storybook illustration, simple clean ink outlines, flat warm sepia and muted earthy
+  > colours, soft paper texture, simple rounded characters with small dot eyes, minimal flat backgrounds, gentle
+  > storybook lighting, not 3D, not photorealistic, no text
+
+  Make it with the highlight captions and no music: `new --captions --caption-style highlight --captions-at bottom
+  --music "" --subscribe ""`, each scene's `caption` in Hinglish (the fonts have Latin letters only), and cut at the
+  narration's natural pauses, 3 to 5 s a shot, with one gentle camera move or one simple action in each clip. A
+  danger in the story looks dangerous: a tiger "crouching, ears flat, teeth bared, glowing eyes", never a cute one
+  (a calm, smiling tiger came out in the first one). A still that looks 3D, shaded or photographic fails: draw it
+  again.
 - **Devotional** (also "mythology", "bhakti", "like those AI Bhagwan / Mahadev / Krishna Shorts"): a live-action
   epic film's look, with real-looking people, places, cloth and light. Never a cartoon or a 3D animated film (the
   user's choice, 2026-11-30, in place of the big-eyed animated-feature look): never write "animated", "3D",

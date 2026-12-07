@@ -106,3 +106,39 @@ def test_music_plays_once_when_it_is_not_looped(tmp_path):
     assert mean_volume(looped, 2.2, 2.9) > -40
     assert mean_volume(once, 0.5, 1.8) > -40 and mean_volume(once, 2.2, 4.8) < -80
     assert abs(duration(once) - 5.0) < 0.05  # the video's length still, past the music's end
+
+
+def test_highlight_captions_light_up_each_word_in_its_turn() -> None:
+    """One caption a word, in groups of up to 3 ending at punctuation, spread over the span by the words' lengths."""
+    from itertools import pairwise
+
+    from shorts.captions import highlighted
+
+    captions = highlighted("Ek aadmi chal raha tha, aur use pata nahi tha.", 1.0, 5.0)
+    assert [(caption.words, caption.said) for caption in captions[:5]] == [
+        (("Ek", "aadmi", "chal"), 0), (("Ek", "aadmi", "chal"), 1), (("Ek", "aadmi", "chal"), 2),
+        (("raha", "tha,"), 0), (("raha", "tha,"), 1),
+    ]  # fmt: skip
+    assert captions[0].start == 1.0 and abs(captions[-1].end - 5.0) < 1e-9
+    assert all(earlier.end == later.start for earlier, later in pairwise(captions))
+    assert captions[1].end - captions[1].start > captions[0].end - captions[0].start  # "aadmi" is longer than "Ek"
+
+
+@needs_ffmpeg
+def test_highlight_captions_show_the_word_being_said_in_yellow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pytest.importorskip("PIL", minversion="10.1")
+    from PIL import ImageFont
+
+    monkeypatch.setattr("shorts.captions.load_font", lambda cache: ImageFont.load_default(88))  # not downloaded
+    monkeypatch.setattr("shorts.captions.highlight_font", lambda cache, role, size: ImageFont.load_default(size))
+    parts = [Part(black(tmp_path / "clip.mp4", 3), 3.0, text="Diya bujh gaya.")]
+    out = compose(parts, tmp_path / "work", tmp_path / "out.mp4", size=(360, 640), caption_style="highlight")
+    frame = subprocess.run(
+        [executable(), "-v", "error", "-ss", "1.5", "-i", str(out), "-frames:v", "1", "-f", "rawvideo",
+         "-pix_fmt", "rgb24", "-"],
+        capture_output=True,
+        check=True,
+    ).stdout  # fmt: skip
+    pixels = [frame[index : index + 3] for index in range(0, len(frame), 3)]
+    assert sum(red > 180 and green > 150 and blue < 90 for red, green, blue in pixels) > 30  # yellow
+    assert sum(min(pixel) > 200 for pixel in pixels) > 30  # and white

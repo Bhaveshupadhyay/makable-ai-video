@@ -267,12 +267,14 @@ def compose(
     music_ending: tuple[float, float] | None = None,
     captions: bool = True,
     captions_at: float = CAPTION_PLACES["middle"],
+    caption_style: str = "plain",
     subscribe: tuple[Path, float] | None = None,
     sounds: Sequence[Placed] = (),
     hushes: Sequence[tuple[float, float]] = (),
     music_loop: bool = True,
 ) -> Path:
-    """Makes the MP4 from the parts, in order: `size` (even numbers), captions of what's said, music (at
+    """Makes the MP4 from the parts, in order: `size` (even numbers), captions of what's said (in `caption_style`,
+    shorts.captions), music (at
     `music_volume` dB, and from `music_ending`'s time on at its volume, dropping out through `hushes`, and looped unless `music_loop` is off) and sound
     effects (`sounds`); and `subscribe`, a green-screen animation and when it starts, keyed out and laid over the
     middle of the frame."""
@@ -285,7 +287,9 @@ def compose(
     inputs: list[str | Path] = ["-f", "concat", "-i", listing, "-i", audio]
     picture = ["-map", "0:v"]
     if captions:
-        from .captions import Caption, load_font, render, timed  # Pillow, only for captions
+        from .captions import Caption, highlighted, load_font, render, timed  # Pillow, only for captions
+
+        spread = highlighted if caption_style == "highlight" else timed
 
         timings: list[Caption] = []
         at = 0.0
@@ -293,13 +297,13 @@ def compose(
             if part.text:
                 begin, end = part.said or (0.0, part.length)
                 begin, end = at + begin, at + min(end, part.length)
-                timings += [Caption(part.text, begin, end)] if part.whole else timed(part.text, begin, end)
+                timings += [Caption(part.text, begin, end)] if part.whole else spread(part.text, begin, end)
             at += part.length
         inputs += [
             "-f",
             "concat",
             "-i",
-            render(timings, workdir / "captions", load_font(FONT_CACHE), size, captions_at),
+            render(timings, workdir / "captions", load_font(FONT_CACHE), size, captions_at, FONT_CACHE),
         ]
         picture = ["-filter_complex", "[0:v][2:v]overlay=0:0:eof_action=pass,format=yuv420p[v]", "-map", "[v]"]
     if subscribe is not None:
