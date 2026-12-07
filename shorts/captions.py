@@ -8,7 +8,9 @@ Drawn as images rather than with ffmpeg's subtitles filter, because not every ff
 libass (Homebrew's doesn't). The pictures become one video stream through an ffconcat list.
 """
 
+import os
 import re
+import tempfile
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -65,6 +67,23 @@ def timed(text: str, start: float, end: float) -> list[Caption]:
     return captions
 
 
+def download(url: str, path: Path, timeout: float = 60.0) -> Path:
+    """`url` saved at `path`, once: written to a temporary file beside it first and moved into place when it's
+    whole, so a download that stops (or times out after `timeout` seconds of silence) leaves nothing half-written."""
+    if path.exists():
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, partial = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".part")
+    try:
+        with os.fdopen(handle, "wb") as out, urllib.request.urlopen(url, timeout=timeout) as response:
+            while chunk := response.read(1 << 16):
+                out.write(chunk)
+        os.replace(partial, path)
+    finally:
+        Path(partial).unlink(missing_ok=True)
+    return path
+
+
 def word_groups(words: list[str], most: int = 3) -> list[list[int]]:
     """The words' indexes, in groups of up to `most`, ending a group at every punctuation mark."""
     groups: list[list[int]] = [[]]
@@ -96,11 +115,7 @@ def highlighted(text: str, start: float, end: float) -> list[Caption]:
 def highlight_font(cache: Path, role: str, size: int) -> ImageFont.FreeTypeFont:
     """The highlight style's font for the word being `said` or the words `around` it, downloaded once into `cache`."""
     name, url = HIGHLIGHT_FONTS[role]
-    path = cache / name
-    if not path.exists():
-        cache.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(url, path)
-    return ImageFont.truetype(str(path), size)
+    return ImageFont.truetype(str(download(url, cache / name)), size)
 
 
 def draw_highlighted(
@@ -111,7 +126,7 @@ def draw_highlighted(
     width, height = size
     image, shadow = Image.new("RGBA", size), Image.new("RGBA", size)
     pen, shade = ImageDraw.Draw(image), ImageDraw.Draw(shadow)
-    scale = width / SIZE[0]
+    full = scale = width / SIZE[0]  # the fonts' sizes are for a 1080-wide frame
     while True:
         fonts = [
             highlight_font(cache, "said", round(118 * scale)) if index == said
@@ -121,7 +136,7 @@ def draw_highlighted(
         gap = 20 * scale
         widths = [pen.textlength(word, font=font) for word, font in zip(words, fonts, strict=True)]
         total = sum(widths) + gap * (len(words) - 1)
-        if total <= width - 120 * width / SIZE[0] or scale < 0.3:
+        if total <= width - 120 * full or scale < 0.2 * full:  # down to a fifth, for a word that's long
             break
         scale *= 0.9
     x, y = (width - total) / 2, height * at
@@ -137,11 +152,7 @@ def draw_highlighted(
 
 def load_font(cache: Path, size: int = 88) -> ImageFont.FreeTypeFont:
     """Montserrat ExtraBold, downloaded once into `cache`."""
-    path = cache / "Montserrat.ttf"
-    if not path.exists():
-        cache.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(FONT_URL, path)
-    font = ImageFont.truetype(str(path), size)
+    font = ImageFont.truetype(str(download(FONT_URL, cache / "Montserrat.ttf")), size)
     font.set_variation_by_axes([800])
     return font
 

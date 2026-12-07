@@ -121,7 +121,10 @@ def test_highlight_captions_light_up_each_word_in_its_turn() -> None:
     ]  # fmt: skip
     assert captions[0].start == 1.0 and abs(captions[-1].end - 5.0) < 1e-9
     assert all(earlier.end == later.start for earlier, later in pairwise(captions))
-    assert captions[1].end - captions[1].start > captions[0].end - captions[0].start  # "aadmi" is longer than "Ek"
+    words = ["Ek", "aadmi", "chal", "raha", "tha,", "aur", "use", "pata", "nahi", "tha."]
+    weights = [len(word.strip(",.")) + 2 for word in words]  # each word's time is in proportion to its letters, plus 2
+    for caption, weight in zip(captions, weights, strict=True):
+        assert abs((caption.end - caption.start) - 4.0 * weight / sum(weights)) < 1e-9
 
 
 @needs_ffmpeg
@@ -139,6 +142,9 @@ def test_highlight_captions_show_the_word_being_said_in_yellow(tmp_path: Path, m
         capture_output=True,
         check=True,
     ).stdout  # fmt: skip
+    # at 1.5 s, "bujh" is being said (each of the three words has a second): it's yellow, between the white words
     pixels = [frame[index : index + 3] for index in range(0, len(frame), 3)]
-    assert sum(red > 180 and green > 150 and blue < 90 for red, green, blue in pixels) > 30  # yellow
-    assert sum(min(pixel) > 200 for pixel in pixels) > 30  # and white
+    yellow = [index % 360 for index, (r, g, b) in enumerate(pixels) if r > 180 and g > 150 and b < 90]
+    white = [index % 360 for index, pixel in enumerate(pixels) if min(pixel) > 200]
+    assert len(yellow) > 30 and len(white) > 30
+    assert min(white) < min(yellow) and max(yellow) < max(white)
