@@ -62,7 +62,8 @@ The image model and Omni need `GOOGLE_CLOUD_PROJECT` and Google Cloud's sign-in,
 ## 2. The topic
 
 Take it from the request. If the user asks for ideas, suggest three in the channel's style, and let them pick.
-If they ask for a look (glossy, the cutaway "Blender" look, or the devotional look, live-action and never a cartoon, for a story from the
+If they ask for a look (glossy, the cutaway "Blender" look, the flat 2D storybook look with the yellow highlight
+captions, or the devotional look, live-action and never a cartoon, for a story from the
 scriptures), take its style sentence from [references/shots.md](references/shots.md)'s ready-made styles.
 
 A story from the scriptures (Dhruva, Prahlada, Hanuman, Shiva…) is told differently from a fact: one moment of
@@ -84,6 +85,10 @@ makable-shorts new .makable-shorts/runs/<date>-<topic> --kind animated --languag
 Name the run by the date and the topic (`2026-11-24-coconut-skull`). `--kind animated` makes it open on its first
 shot, with no intro or outro, and narrate in the user's voice. `--captions-at bottom` puts the captions low in the
 frame, clear of the pictures, as the user wants them. Only the narration is heard: the clips' own sound is off.
+
+For the storybook style, add `--captions --caption-style highlight --music "" --subscribe ""`: the word being said
+in big yellow, the rest in small white handwriting, and no music or subscribe animation (the user adds their own
+music where they post it). Each scene's `caption` is in Hinglish, as the fonts have Latin letters only.
 
 For the devotional style, make it with no captions (`new --no-captions`, the user's choice: the pictures and the
 voice carry it), and keep H3 at 480p, the default (the user's choice; `--animator-model 720` is sharper, for

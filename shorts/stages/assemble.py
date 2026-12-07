@@ -158,9 +158,14 @@ class Assemble(Stage):
         tagged = ("captions without tags",) if any(found(text) for text in said) else ()
         # (and an animated Short's kind, which metadata.json notes: a demo's is named as before)
         tagged += (("kind", settings.kind),) if settings.kind != "demo" else ()
-        # (and for captions low in the frame, or clips heard under the narration: so a video with neither keeps its name)
+        # (and for captions low in the frame or in the highlight style, or clips heard under the narration: so a video
+        # with none of them keeps its name)
         tagged += (
             (("captions_at", settings.captions_at),) if settings.captions and settings.captions_at != "middle" else ()
+        ) + (
+            (("caption_style", settings.caption_style),)
+            if settings.captions and settings.caption_style != "plain"
+            else ()
         )
         tagged += tuple(sorted(self.effects(run, settings).items()))
         # (and the music's volumes, when there's music)
@@ -338,6 +343,7 @@ class Assemble(Stage):
                 music_loop=settings.music_loop,
                 captions=settings.captions,
                 captions_at=CAPTION_PLACES[settings.captions_at],
+                caption_style=settings.caption_style,
                 subscribe=subscribe,
                 sounds=sounds,
                 hushes=hushes,
