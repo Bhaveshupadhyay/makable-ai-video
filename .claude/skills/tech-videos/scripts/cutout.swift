@@ -13,4 +13,7 @@ while let s = out.copyNextSampleBuffer() { autoreleasepool {
   let im = m.transformed(by: CGAffineTransform(scaleX: w/m.extent.width, y: h/m.extent.height))
   n += 1; try! ctx.writePNGRepresentation(of: im, to: URL(fileURLWithPath: a[2] + String(format: "/%04d.png", n)), format: .L8, colorSpace: CGColorSpace(name: CGColorSpace.linearGray)!)
 } }
+guard rd.status == .completed else { // nil also means a read error, and a short matte would go unnoticed
+  FileHandle.standardError.write("stopped after \(n) frames: \(rd.error.map { "\($0)" } ?? "unknown error")\n".data(using: .utf8)!); exit(1)
+}
 print(n, "frames")

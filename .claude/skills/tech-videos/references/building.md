@@ -20,14 +20,14 @@ If Whisper hears a name wrong in both takes, respell it: Groq only worked as ग
 `W("L1", 6)` is the second when word 6 (from 0) of block L1 is spoken: put every change and sound on a word. `V["L1"][0]` is
 when a block starts, `after("L1")` when the next does. Scenes must cover the Reel with no gap; build.py stops if not.
 
-- `card(id, y, height, title, icon, pill, body, start, dark, js)` gives `(html, js)`: the dark window with blue handles and a cursor.
+- `card(id, start, Look(y, height, title, icon, pill), body)` gives `(html, js)`; add the card's own animation to the js: the dark window with blue handles and a cursor.
   `icon` is claude, omni, gh, "" or a picture such as `providers/gemini.svg`.
-- `scene(id, kind, start, end, html, js)`: kinds are `split` (card above, head below), `light`, `dark` (blurred), `full` (face).
+- `scene(id, kind, (start, end), (html, js))`: kinds are `split` (card above, head below), `light`, `dark` (blurred), `full` (face).
   Alternate light and dark. It adds a whoosh at the cut.
 - `face(clip, start, end, offset)` for the head in a `split` scene; `offset` is the time inside the clip.
 - `pop(selector, time)`, `typed(id, lines, from, to)`, `snd(name, time, dB)` with ghost-editor's sounds (pop-1, click-1,
   tick-1, ding-1, impact-1, tech-ui-error, tech-ui-confirm, typing-1, send-swoosh).
-- `guide(block, page word, FREE word, title, commands, steps, icon)`, `comment(block, comment word, DM word, share word, "tool", "shipwithbhavesh")`,
+- `guide(block, (page word, FREE word), (title, commands, steps), icon)`, `comment(block, (comment word, DM word, share word), "tool", "shipwithbhavesh")`,
   `follow(block, tap word, "@shipwithbhavesh", "Helping you build smarter with AI<br>AI tools • Programming • Workflows")`: the ending every Reel shares.
 
 The look is in `assets/style.css`; put a Reel's own rules in its `extra.css`.

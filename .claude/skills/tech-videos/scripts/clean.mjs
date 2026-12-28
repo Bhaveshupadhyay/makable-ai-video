@@ -11,7 +11,10 @@ fs.mkdirSync(tool, {recursive: true});
 try { execFileSync("npm", ["install", "--prefix", tool, "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error", "--fetch-retries=1", "@pilio/gemini-watermark-remover@^1", "sharp@^0.34.5", "playwright@^1.66.1"], {stdio: ["ignore", "ignore", "pipe"], timeout: 180000}) }
 catch (e) { if (!version()) { console.error("Can't install the watermark library:", String(e.stderr || e.message)); process.exit(1) } console.error(`Couldn't check for a newer watermark library; using ${version()}`) }
 console.log("gemini-watermark-remover", version(), had && had !== version() ? `(updated from ${had})` : "");
-const orig = src.replace(/\.(\w+)$/, ".original.$1"), out = dst || src, from = !dst && fs.existsSync(orig) ? orig : src; // a second run starts from the original again
+const orig = src.replace(/\.(\w+)$/, ".original.$1"), out = dst || src;
+// A cleaned clip carries this tag: cleaning it again starts from its original. An untagged clip beside an older original is a new take.
+const TAG = "gemini-logo-removed", cleaned = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format_tags=comment", "-of", "csv=p=0", src]).toString().trim() === TAG;
+const from = !dst && cleaned && fs.existsSync(orig) ? orig : src;
 const base = path.join(os.homedir(), ".cache/hyperframes/chrome/chrome-headless-shell"); // HyperFrames' test browser, never the owner's Chrome
 const v = path.join(base, fs.readdirSync(base).filter(x => x.startsWith("mac")).sort((a, b) => a.localeCompare(b, undefined, {numeric: true})).pop());
 const executablePath = path.join(v, fs.readdirSync(v)[0], "chrome-headless-shell");
@@ -37,8 +40,11 @@ const tags = "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_tr
 const cs = probe(from, "color_space"), known = !!cs && cs !== "unknown";
 execFileSync("ffmpeg", ["-v", "error", "-y", "-i", from, "-i", pic, "-filter_complex",
   `[0:v]${tags}[a];[1:v]${tags},crop=${w}:${h}:${X}:${Y},format=yuva420p,geq=lum='lum(X,Y)':cb='cb(X,Y)':cr='cr(X,Y)':a='${edge}'[b];[a][b]overlay=${X}:${Y}:format=yuv420${known ? `,setparams=colorspace=${cs}:color_primaries=${probe(from, "color_primaries")}:color_trc=${probe(from, "color_transfer")}` : ""}[v]`,
-  "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "12", "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "copy", done]);
+  "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "12", "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "copy", "-metadata", "comment=" + TAG, done]);
 const n = f => execFileSync("ffprobe", ["-v", "error", "-select_streams", "v", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", f]).toString().trim();
 if (n(done) !== n(from)) { console.error(`Frames changed: ${n(from)} -> ${n(done)}; nothing written`); process.exit(1) }
-if (!dst && from === src) fs.copyFileSync(src, orig);
+if (!dst && from === src) {
+  if (fs.existsSync(orig)) { let n = 1; while (fs.existsSync(orig.replace(/\.original\./, `.original-${n}.`))) n++; fs.renameSync(orig, orig.replace(/\.original\./, `.original-${n}.`)) } // the last take's original is kept too
+  fs.copyFileSync(src, orig);
+}
 fs.copyFileSync(done, out); fs.rmSync(dir, {recursive: true}); console.log(out, "cleaned,", n(out), `frames, logo was at ${x0}-${x1}, ${y0}-${y1}`);
