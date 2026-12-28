@@ -1,6 +1,6 @@
 ---
 name: tech-videos
-description: Makes a tech/AI Reel in the owner's own style, a 35-50 s vertical video that shows how to use an AI tool or automate something, in Hinglish. The Gemini avatar says the hook and the honest verdict, a VoiceBox clone of the same voice narrates the middle over animated cards and screen recordings, and it ends with "comment a word and I'll DM you the guide, and follow". Use when the user asks for a tech video, a tech Reel, an AI-tool or automation video, a Reel about a GitHub repo, or shares a tech creator's Reel to remake. Not for product demos (make-video) or animated stories (make-animation).
+description: Makes a tech/AI Reel in the owner's own style, a 35-50 s vertical video that shows how to use an AI tool or automate something, in Hinglish. The Gemini avatar says the hook and the honest verdict, a VoxCPM2 clone of the same voice narrates the middle over animated cards and screen recordings, and it ends with "comment a word and I'll DM you the guide, and follow". Use when the user asks to create or plan a tech video or tech Reel, asks for its script, hook or ideas, shares a tech Reel's numbers or feedback, asks for an AI-tool or automation video, a Reel about a GitHub repo, or shares a tech creator's Reel to remake. Not for product demos (make-video) or animated stories (make-animation).
 argument-hint: "[tool or topic, GitHub link, or a Reel file to model it on]"
 ---
 
@@ -9,7 +9,18 @@ argument-hint: "[tool or topic, GitHub link, or a Reel file to model it on]"
 The request: $ARGUMENTS
 
 `S` below is this skill's folder. Work in `RUN/tech-reel-NN/` of the makable-videos project, the next free number.
-The finished model to copy is `RUN/tech-reel-01/` (OmniRoute); its words and scenes are also in `S/examples/`.
+The finished models to copy are `RUN/tech-reel-01/` (OmniRoute, one tool) and `RUN/tech-reel-02/` (five repos, a list); their words and
+scenes are also in `S/examples/`.
+
+## Lessons from earlier tech videos (first, every time)
+
+`S/lessons.md` is loaded here each time this skill starts:
+
+!`cat ~/.claude/skills/tech-videos/lessons.md`
+
+If the lessons aren't shown above, read `S/lessons.md` before anything else. Follow them for every idea, hook and script, and name the ones
+used when showing the script. Where a lesson marked as awaiting the owner's OK differs from a rule below, ask; don't switch silently.
+When the owner gives feedback or a Reel's numbers, add them to that file, not to the animated videos' lessons.
 
 ## The owner's rules
 
@@ -17,17 +28,25 @@ The finished model to copy is `RUN/tech-reel-01/` (OmniRoute); its words and sce
   limit, connect, save, short, add, send, companies, steps, automatic, guide.
 - **Numbers are spoken in English**: "seventy-eight", "three steps". Never "अठहत्तर" or "तीन". This covers the Gemini clips too.
 - **No background music.** Sound effects on the visible actions stay. `reel.json` has no `music` key unless they ask.
-- **Voice: the VoiceBox clone** on this Mac. Not Google's cloning (turned down 2026-12-27), not ElevenLabs. No lip-sync.
-- **The hook and the ending keep their shape** in every Reel (below). They are what gets the views.
+- **Voice: the VoxCPM2 clone** on free Colab (chosen 2026-12-28 for its steady pitch), always with its sample's words and no written
+  emotion direction. Not Google's cloning (turned down 2026-12-27), not ElevenLabs. No lip-sync. `speak.py`, the older VoiceBox clone on this
+  Mac, is only a fallback, and only if the owner agrees: they found it flat.
+- **Two formats.** *One tool*: the shape below, with its hook and ending. *List of repos* (approved 2026-12-28, first used in `RUN/tech-reel-02/`):
+  a ~4 s hook with the result and what to do, one line per repo, one honest limit, then "comment repo" and follow, ~30 s in all; no
+  "भाई" opening and no verdict clip.
 - **Only true claims.** Read the tool's own page the same day. Say what "free" really means, and give one honest limit.
 - Models run on this Mac or Colab. Never Modal without checking what's left of its free credit.
 - **The Instagram account is @shipwithbhavesh**: use it on the comment, DM and follow cards.
 - **The ask is a comment, not a link or a DM** (since 2026-12-27): one short word, "tool" unless they choose another.
+- **The avatar always wears a plain black t-shirt printed with the Instagram logo and @shipwithbhavesh** (since 2026-12-28), never the
+  avatar's own camouflage one. Check the print's spelling frame by frame.
+- **The background is always the same room** (since 2026-12-28): dark blurred wall, blue lamp on the left, warm orange lamp on the right.
+  Attach `~/.config/makable-shorts/me/tech-look.png` to every Gemini clip; see `references/gemini.md`.
 - **No Gemini logo on screen** (since 2026-12-27): every Gemini clip goes through `clean.mjs`.
 - **"Claude" must never sound like "cloud"**: write क्लॉड for both the clone and Gemini, and check the vowel (`references/gemini.md`).
 - Don't post anything or send DMs. The owner posts.
 
-## The shape
+## The shape (one tool; a list of repos has its own, above)
 
 | Time | Beat | On screen |
 |---|---|---|
@@ -44,14 +63,16 @@ The finished model to copy is `RUN/tech-reel-01/` (OmniRoute); its words and sce
 2. **Script.** Write all blocks, about 24 words for each Gemini clip and 6-18 for each cloned line. **Show it to the owner
    and wait for a yes** before using Gemini video seconds, unless they said to go straight through.
 3. **Setup.** `S/scripts/new.sh PROJECT`, then edit `reel.json` (blocks in speaking order; see `S/references/building.md`).
-4. **Gemini clips.** Two 10 s clips on the website: `S/references/gemini.md`. Save as `intro.mp4` and `verdict.mp4`.
+4. **Gemini clips.** On the website, 10 s each: `S/references/gemini.md`. Save the hook as `intro.mp4`, and for the one-tool format the
+   verdict as `verdict.mp4`. A list of repos has only `intro.mp4`.
    Run `hear.sh` on each: every word must be right, or make it again. Then **take Gemini's logo off every clip**:
    `node S/scripts/clean.mjs PROJECT/intro.mp4`, about 2 minutes each, in the background. Do it before step 6, and look at the
    bottom right corner of a few frames afterwards.
-5. **Cloned lines.** Run in the background, about 30 s a take:
-   `~/.venvs/tech-voice/bin/python S/scripts/speak.py PROJECT`. It makes two takes a line. Then `hear.sh PROJECT/voice/*.wav`,
-   and `pick.py PROJECT L1 7` for the take whose words are all right. If neither is, respell the word or use `--seeds 33,48`.
-6. **Pictures.** `bake.sh PROJECT intro.mp4 verdict.mp4` for the cut-outs, `node shot.mjs URL OUT.png` for real pages, and
+5. **Cloned lines.** `python3 S/scripts/colab.py PROJECT` writes `PROJECT/voice.ipynb`, with two takes a line. Run it on a free Colab GPU
+   with the voice sample: `S/references/voice.md`. About 6 minutes of setup, then 5-16 s a take. Then `hear.sh PROJECT/voice/*.wav`
+   (`SPOKEN=en hear.sh …` for a line all in English), and `pick.py PROJECT L1 7` for the take whose words are all right. If neither
+   is, respell the word or use other `--seeds`.
+6. **Pictures.** `bake.sh PROJECT intro.mp4` for the cut-outs, with `verdict.mp4` added only if step 4 made one, `node shot.mjs URL OUT.png` for real pages, and
    the tool's own logo. A real screen recording of the tool beats a drawn card: ask the owner for one when the tool has a screen.
 7. **Scenes.** Adapt `reel.py`, then `~/.venvs/media/bin/python S/scripts/build.py PROJECT`.
 8. **Look before rendering.** With `HF=~/.claude/skills/ghost-editor/scripts/hf.sh`, from `PROJECT/edit`: `$HF lint .` must
