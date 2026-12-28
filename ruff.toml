@@ -4,3 +4,6 @@ target-version = "py312"
 [lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
 ignore = ["E501"]  # prompts and notebook text are prose
+
+[lint.per-file-ignores]
+".claude/skills/tech-videos/examples/*.reel.py" = ["F821"]  # build.py runs these with its own functions in scope

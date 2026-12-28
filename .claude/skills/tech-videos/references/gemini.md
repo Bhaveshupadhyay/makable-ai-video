@@ -1,0 +1,44 @@
+# The two avatar clips, on gemini.google.com
+
+Uses the owner's Chrome through the Claude extension (load the `anthropic-skills:chrome-browser` skill first) and their
+Google AI Pro plan: 500 video seconds a month, 10 s a clip, about 3 minutes to make. Two good clips a Reel is 20 s.
+
+1. New chat → tools menu (+) → **Create video** (sometimes under **More tools**). Take a screenshot after each menu
+   opens and before clicking in it: a click sent too early opens a sample prompt instead.
+2. Type `@`, choose the avatar. Choose **Portrait 9:16**.
+3. Paste the prompt, take a screenshot, then click send at its place in that screenshot. The page moves when the prompt grows.
+4. Wait, then download the clip and move it into the project.
+
+## Prompt that works
+
+> Create a 10-second vertical video of my avatar talking straight to the camera like an excited Indian tech creator filming
+> an Instagram Reel. One continuous shot, no cuts. FRAMING: chest-up at eye level, face centered in the upper half,
+> locked-off camera, no zoom. PERFORMANCE: starts speaking immediately in the first frame, high energy, fast and
+> conversational, eyebrows raised, leaning in slightly, natural hand gestures at chest height that match the words, hands
+> never covering the mouth. LANGUAGE: natural spoken Hinglish, Hindi mixed with English words, native Indian accent, numbers
+> said in English. DIALOGUE, spoken exactly once, word for word: "…"
+
+For the verdict, use "honest and energetic, fast and conversational" as the performance. The first Reel's clips said
+"natural spoken Hindi" for LANGUAGE; the Hinglish wording is new, so check the first clip made with it.
+
+## "Claude" that sounds like "cloud"
+
+Written as "Claude", the name came out right in one clip and as "cloud" twice in another. Whisper writes "cloud" either way,
+so it can't tell. Write **क्लॉड** in the dialogue and add before DIALOGUE: "PRONUNCIATION: the name क्लॉड is the AI called
+Claude, one short syllable that rhymes with 'broad' and 'fraud'. It is never 'cloud'." Then run
+`~/.venvs/media/bin/python S/scripts/vowel.py CLIP,start,end` around the word. Right: the second number stays around
+900-1100 in the middle. Wrong: it starts near 1300-1500 and slides down.
+
+If Gemini says "I seem to be encountering an error", use its **Try again** once or twice. That isn't a refusal.
+
+## What it refuses
+
+The ending ("I'll send you the guide, copy the link, DM me, follow the page"): refused twice with "I can't make videos
+of real people in situations like that". Don't try to get around a refusal. The clone says that line over cards.
+
+## Its logo
+
+The sparkle in the bottom right corner comes off with `clean.mjs`, which runs github.com/GargantuaX/gemini-watermark-remover
+(MIT, v1.0.48, read before installing) on this Mac. That tool re-compresses the whole clip at a low quality, so `clean.mjs`
+lays only its repaired patch over the original picture and copies the sound. The original stays as `CLIP.original.mp4`.
+Google's invisible SynthID mark is still in the clip, so Instagram may label the Reel as AI.
