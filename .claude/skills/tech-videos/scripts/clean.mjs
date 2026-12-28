@@ -1,17 +1,23 @@
 // node clean.mjs CLIP.mp4 [OUT.mp4]: takes Gemini's visible logo off a clip with github.com/GargantuaX/gemini-watermark-remover,
-// installed in ~/.local/share/gemini-watermark-remover. Runs on this Mac; nothing is uploaded. The sound is copied untouched.
+// installed from npm into ~/.local/share/gemini-watermark-remover and kept up to date. Runs on this Mac; nothing is uploaded. The sound is copied untouched.
 // Without OUT the clip is replaced and the original kept beside it as CLIP.original.mp4. Google's invisible SynthID mark stays.
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import {execFileSync} from "node:child_process"; import {createRequire} from "node:module"; import {pathToFileURL} from "node:url";
 const [,, src, dst] = process.argv; if (!src || !fs.existsSync(src)) { console.error("usage: node clean.mjs CLIP.mp4 [OUT.mp4]"); process.exit(1) }
 const tool = path.join(os.homedir(), ".local/share/gemini-watermark-remover"), pkg = path.join(tool, "node_modules/@pilio/gemini-watermark-remover");
-if (!fs.existsSync(pkg)) { console.error(`Not installed. Run:\n  mkdir -p ${tool} && cd ${tool} && npm init -y && npm i --ignore-scripts --save-exact @pilio/gemini-watermark-remover@1.0.48 sharp@0.34.5 playwright@1.66.1`); process.exit(1) }
+// Installs the library on the first run and takes its newest 1.x on every later one, so a fix for a changed logo arrives by
+// itself. Offline, the installed version is used. --ignore-scripts: nothing in the packages runs while installing.
+const version = () => { try { return JSON.parse(fs.readFileSync(path.join(pkg, "package.json"))).version } catch { return null } }, had = version();
+fs.mkdirSync(tool, {recursive: true});
+try { execFileSync("npm", ["install", "--prefix", tool, "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error", "--fetch-retries=1", "@pilio/gemini-watermark-remover@^1", "sharp@^0.34.5", "playwright@^1.66.1"], {stdio: ["ignore", "ignore", "pipe"], timeout: 180000}) }
+catch (e) { if (!version()) { console.error("Can't install the watermark library:", String(e.stderr || e.message)); process.exit(1) } console.error(`Couldn't check for a newer watermark library; using ${version()}`) }
+console.log("gemini-watermark-remover", version(), had && had !== version() ? `(updated from ${had})` : "");
 const orig = src.replace(/\.(\w+)$/, ".original.$1"), out = dst || src, from = !dst && fs.existsSync(orig) ? orig : src; // a second run starts from the original again
 const base = path.join(os.homedir(), ".cache/hyperframes/chrome/chrome-headless-shell"); // HyperFrames' test browser, never the owner's Chrome
 const v = path.join(base, fs.readdirSync(base).filter(x => x.startsWith("mac")).sort((a, b) => a.localeCompare(b, undefined, {numeric: true})).pop());
 const executablePath = path.join(v, fs.readdirSync(v)[0], "chrome-headless-shell");
 const {chromium} = await import(pathToFileURL(createRequire(path.join(pkg, "x.js")).resolve("playwright").replace(/\.js$/, ".mjs"))); const launch = chromium.launch.bind(chromium);
 chromium.launch = o => launch({...o, executablePath});
-const {removeVideoWatermarkFromFile} = await import(pathToFileURL(path.join(pkg, "src/sdk/video.js")));
+const {removeVideoWatermarkFromFile} = await import(pathToFileURL(path.join(pkg, JSON.parse(fs.readFileSync(path.join(pkg, "package.json"))).exports["./video"].import)));
 const reuse = process.env.TOOL_OUTPUT; // for tests: the tool's own output, to skip its two minutes
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clean-")), pic = reuse || path.join(dir, "v.mp4"), done = path.join(dir, "done.mp4");
 if (!reuse) await removeVideoWatermarkFromFile(path.resolve(from), {outputPath: pic, pagePath: path.join(pkg, "dist/video-preview.html"), videoBitrate: 20e6, timeoutMs: 120000});

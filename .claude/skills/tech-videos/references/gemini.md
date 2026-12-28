@@ -39,6 +39,8 @@ of real people in situations like that". Don't try to get around a refusal. The 
 ## Its logo
 
 The sparkle in the bottom right corner comes off with `clean.mjs`, which runs github.com/GargantuaX/gemini-watermark-remover
-(MIT, v1.0.48, read before installing) on this Mac. That tool re-compresses the whole clip at a low quality, so `clean.mjs`
+(MIT) on this Mac. Its code isn't in this repo: `clean.mjs` installs it from npm and takes the newest 1.x on every run, so when
+Gemini changes its logo, their fix arrives by itself. It was read at v1.0.48; newer versions aren't. If a clip still shows the
+logo, or `clean.mjs` can't place it, look at that repo's issues. That tool re-compresses the whole clip at a low quality, so `clean.mjs`
 lays only its repaired patch over the original picture and copies the sound. The original stays as `CLIP.original.mp4`.
 Google's invisible SynthID mark is still in the clip, so Instagram may label the Reel as AI.
