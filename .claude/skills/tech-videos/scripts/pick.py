@@ -58,6 +58,19 @@ def joined(heard, merge, split):
     return out
 
 
+def heard_words(transcript):
+    return [w for s in json.loads(transcript.read_text())["segments"] for w in s["words"]]
+
+
+def compare(said, out):
+    """Prints the caption's words beside the heard ones, and stops if they aren't as many."""
+    for i, (w, h) in enumerate(zip_longest(said, out, fillvalue="-")):
+        at, word = h if h != "-" else "--"
+        print(f"{i:2} {w:14} {at:>5} {word}")
+    if len(said) != len(out):
+        sys.exit(f"NOT saved: {len(said)} caption words, {len(out)} heard. Use --merge or --split, or fix the caption.")
+
+
 def main():
     a = options()
     file = a.project / "reel.json"
@@ -66,14 +79,8 @@ def main():
         return show_blocks(reel["blocks"])
     b = next((x for x in reel["blocks"] if x["id"] == a.id), None) or sys.exit(f"no block {a.id}")
     src = source(b, a.seed)
-    transcript = json.loads((a.project / src.with_suffix(".json")).read_text())
-    out = joined([w for s in transcript["segments"] for w in s["words"]], a.merge, a.split)
-    said = words(b)
-    for i, (w, h) in enumerate(zip_longest(said, out)):
-        at, word = h or ("-", "-")
-        print(f"{i:2} {w or '-':14} {at:>5} {word}")
-    if len(said) != len(out):
-        sys.exit(f"NOT saved: {len(said)} caption words, {len(out)} heard. Use --merge or --split, or fix the caption.")
+    out = joined(heard_words(a.project / src.with_suffix(".json")), a.merge, a.split)
+    compare(words(b), out)
     if a.seed:
         b["take"] = str(src)
     b["times"] = [x[0] for x in out]

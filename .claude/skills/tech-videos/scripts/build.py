@@ -259,8 +259,12 @@ exec(compile((R / "reel.py").read_text(), str(R / "reel.py"), "exec"), globals()
 
 
 def check_scenes():
-    gaps = [(a[0], round(b[2] - a[3], 2)) for a, b in zip(SC, SC[1:], strict=False) if abs(b[2] - a[3]) > 0.02]
-    if gaps or SC[0][2] > 0 or END - SC[-1][3] > 0.02:
+    ends_at = [("the start", 0)] + [(x[0], x[3]) for x in SC]
+    starts = [x[2] for x in SC] + [END]
+    gaps = [
+        (f"after {id}", round(st - e, 2)) for (id, e), st in zip(ends_at, starts, strict=True) if abs(st - e) > 0.02
+    ]
+    if gaps:
         sys.exit(f"Scenes must follow each other from 0 to {END} with no gap: {gaps}")
 
 
@@ -273,10 +277,10 @@ def styled(group):
     out, hold = [], ""
     for w in group.split():
         out.append((w.strip("*_"), MARKS.get(w[0]) or hold))
-        if w[0] in MARKS and not (len(w) > 1 and w.endswith(w[0])):
-            hold = MARKS[w[0]]
-        elif w[-1] in MARKS:
+        if w[1:][-1:] in MARKS:  # the closing mark
             hold = ""
+        elif w[0] in MARKS:
+            hold = MARKS[w[0]]
     return out
 
 
