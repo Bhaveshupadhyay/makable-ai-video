@@ -197,6 +197,10 @@ It asks to read your channel's numbers and videos (`yt-analytics.readonly` and `
 
 YouTube's numbers come a day or two after posting, and Instagram's within two days. Until then, `insights` says there are none yet.
 
+## Tech Reels, in this repo only: `/tech-videos`
+
+`.claude/skills/tech-videos/` makes the owner's Hinglish Reels about AI tools: two avatar clips from the Gemini website, a cloned voice, and animated cards timed to the spoken words. It isn't part of the plugin. It's set up for one person's account and Mac, with the ghost-editor skill for rendering, a voice sample in `~/.config/makable-shorts/me/`, and Python environments in `~/.venvs/`. Its `SKILL.md` has the steps.
+
 ## How it's built: stages that share a folder
 
 The video is made by six stages. Each is a program of its own (`makable-shorts <stage> RUN`) with its own packages.

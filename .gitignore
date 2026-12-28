@@ -9,3 +9,4 @@ runs/
 recordings/
 .env
 .idea/
+/.claude/skills/tech-videos/scripts/cutout
