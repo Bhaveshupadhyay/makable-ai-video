@@ -27,15 +27,19 @@ def labels(pre, items):
     return h, j
 
 
-def window(id, body, y, h, x=40, w=1000):
-    return f'<div class="card site" id="{id}" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px">{H}{body}</div>'
+def window(id, body):
+    """The plain window above the head in a split scene."""
+    return f'<div class="card site" id="{id}" style="left:40px;top:376px;width:1000px;height:445px">{H}{body}</div>'
 
 
-def big(id, s, title, pill, icon="gh"):
+def big(title, pill, icon="gh"):
+    """The look of the large card that fills a scene without the head."""
     return Look(240, 1100, title, icon, pill, "", 60, 960)
 
 
-def ring(id, x, y, w, h, at):
+def ring(id, box, at):
+    """A red ring round box (x, y, width, height), appearing at a time."""
+    x, y, w, h = box
     return (
         f'<div class="ring" id="{id}" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px"></div>',
         f'tl.fromTo("#{id}",{{opacity:0,scale:1.25}},{{opacity:1,scale:1,duration:.22,ease:"power3.out"}},{at:.3f});',
@@ -64,7 +68,7 @@ scene(
     (s, e),
     (
         '<div class="ttl"><div class="cl">Apple Jaisi Website</div><div class="t2"><span id="ttl2-hl"></span><span class="tx"><g2>Free</g2> Mein Banao</span></div></div>'
-        + window("a1", f'<div class="vp">{ih}</div>{lh}', 376, 445)
+        + window("a1", f'<div class="vp">{ih}</div>{lh}')
         + face("intro", s, e, 0),
         ij + lj,
     ),
@@ -79,7 +83,7 @@ scene(
     (s, e),
     (
         '<div class="num"><small>Repo 1 of 5</small>UI UX Pro Max</div>'
-        + window("b1", f'<div class="vp">{ih}</div>{lh}', 376, 445)
+        + window("b1", f'<div class="vp">{ih}</div>{lh}')
         + face("intro", s, e, s),
         ij + lj,
     ),
@@ -88,7 +92,7 @@ snd("pop-1", W("I", 17), -20)
 # 3 "all these websites": the wall of demos, then two of them large
 s, e = W("I", 21), V["L2"][0]
 m1, m2 = W("I", 25), W("I", 28)
-h, jj = card("wall1", s - 0.3, big("wall1", s, "UI UX Pro Max", "★ 174k"), "@BODY@")
+h, jj = card("wall1", s - 0.3, big("UI UX Pro Max", "★ 174k"), "@BODY@")
 ih, ij = shots(
     "c", [("wall", s, m1, 0, -420, 1), ("d-real-estate", m1, m2, -20, -330, 1), ("d-pet-grooming", m2, e, 0, -160, 1)]
 )
@@ -97,7 +101,7 @@ scene("s3", "dark", (s, e), (h.replace("@BODY@", f'<div class="vp hdd">{ih}</div
 # 4 Awesome Design MD: the list, the file on "ready-made", then the three brands on their words
 s, e = V["L2"][0], V["L3"][0]
 r, a, n, t = W("L2", 8), W("L2", 11), W("L2", 12), W("L2", 14)
-h, jj = card("d1", s - 0.3, big("d1", s, "Awesome Design MD", "★ 147k"), "@BODY@")
+h, jj = card("d1", s - 0.3, big("Awesome Design MD", "★ 147k"), "@BODY@")
 ih, ij = shots(
     "d",
     [
@@ -116,7 +120,7 @@ snd("ding-1", r, -24)
 # 5 React Bits: its own preview videos, then the code to copy
 s, e = V["L3"][0], V["L4"][0]
 g, c = W("L3", 4), W("L3", 8)
-h, jj = card("e1", s - 0.3, big("e1", s, "React Bits", "★ 55k"), "@BODY@")
+h, jj = card("e1", s - 0.3, big("React Bits", "★ 55k"), "@BODY@")
 ih, ij = shots("e", [("rb-code", s, e, 0, -40, 1)])
 lh, lj = labels("e", [("reactbits.dev", s, e)])
 vids = "".join(
@@ -141,7 +145,7 @@ snd("pop-1", W("L3", 10), -18)
 # 6 GSAP Skills: the repo, then GSAP's own scroll page, scrolling
 s, e = V["L4"][0], V["L5"][0]
 g = W("L4", 4)
-h, jj = card("f1", s - 0.3, big("f1", s, "GSAP Skills", "★ 20k"), "@BODY@")
+h, jj = card("f1", s - 0.3, big("GSAP Skills", "★ 20k"), "@BODY@")
 ih, ij = shots("f", [("gsap-gh", s, e, 0, -160, 1)])
 scene(
     "s6",
@@ -158,19 +162,19 @@ snd("tick-1", g, -24)
 # 7 Impeccable: its home page, the mistakes it marks, then its list of them
 s, e = V["L5"][0], V["T"][0]
 a, b = W("L5", 5), W("L5", 8)
-h, jj = card("g1", s - 0.3, big("g1", s, "Impeccable", "★ 132k"), "@BODY@")
+h, jj = card("g1", s - 0.3, big("Impeccable", "★ 132k"), "@BODY@")
 ih, ij = shots("g", [("impeccable", s, a, 0, -60, 1), ("imp-zoom", a, b, 0, 0, 1), ("slop", b, e, -150, -620, 1)])
 lh, lj = labels("g", [("impeccable.style", s, e)])
 scene("s7", "dark", (s, e), (h.replace("@BODY@", f'<div class="vp hdd">{ih}</div>{lh}'), jj + ij + lj))
 snd("tech-ui-error", a, -26)
 # 8 the honest limit, on Antigravity's own pricing page
 s, e = V["T"][0], V["E1"][0]
-h, jj = card("h2", s - 0.3, big("h2", s, "Antigravity", "free plan", ""), "@BODY@")
+h, jj = card("h2", s - 0.3, big("Antigravity", "free plan", ""), "@BODY@")
 wk = W("T", 5) - 0.1  # the plan's price first, then the page moves down to its weekly quota
 ih, ij = shots("h", [("ag-zoom", s, wk, 0, 0, 1), ("ag-zoom", wk, e, -420, -420, 1)])
-r1, j1 = ring("h-r1", 82, 268, 240, 96, W("T", 1))
+r1, j1 = ring("h-r1", (82, 268, 240, 96), W("T", 1))
 j1 += f'tl.set("#h-r1",{{autoAlpha:0}},{wk:.3f});'
-r2, j2 = ring("h-r2", 90, 742, 740, 90, W("T", 5))
+r2, j2 = ring("h-r2", (90, 742, 740, 90), W("T", 5))
 lh, lj = labels("h", [("antigravity.google/pricing", s, e)])
 scene(
     "s8", "light", (s, e), (h.replace("@BODY@", f'<div class="vp hdd">{ih}{r1}{r2}</div>{lh}'), jj + ij + lj + j1 + j2)

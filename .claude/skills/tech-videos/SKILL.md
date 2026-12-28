@@ -46,7 +46,7 @@ When the owner gives feedback or a Reel's numbers, add them to that file, not to
 - **"Claude" must never sound like "cloud"**: write क्लॉड for both the clone and Gemini, and check the vowel (`references/gemini.md`).
 - Don't post anything or send DMs. The owner posts.
 
-## The shape
+## The shape (one tool; a list of repos has its own, above)
 
 | Time | Beat | On screen |
 |---|---|---|
@@ -63,7 +63,8 @@ When the owner gives feedback or a Reel's numbers, add them to that file, not to
 2. **Script.** Write all blocks, about 24 words for each Gemini clip and 6-18 for each cloned line. **Show it to the owner
    and wait for a yes** before using Gemini video seconds, unless they said to go straight through.
 3. **Setup.** `S/scripts/new.sh PROJECT`, then edit `reel.json` (blocks in speaking order; see `S/references/building.md`).
-4. **Gemini clips.** Two 10 s clips on the website: `S/references/gemini.md`. Save as `intro.mp4` and `verdict.mp4`.
+4. **Gemini clips.** On the website, 10 s each: `S/references/gemini.md`. Save the hook as `intro.mp4`, and for the one-tool format the
+   verdict as `verdict.mp4`. A list of repos has only `intro.mp4`.
    Run `hear.sh` on each: every word must be right, or make it again. Then **take Gemini's logo off every clip**:
    `node S/scripts/clean.mjs PROJECT/intro.mp4`, about 2 minutes each, in the background. Do it before step 6, and look at the
    bottom right corner of a few frames afterwards.
@@ -71,7 +72,7 @@ When the owner gives feedback or a Reel's numbers, add them to that file, not to
    with the voice sample: `S/references/voice.md`. About 6 minutes of setup, then 5-16 s a take. Then `hear.sh PROJECT/voice/*.wav`
    (`SPOKEN=en hear.sh …` for a line all in English), and `pick.py PROJECT L1 7` for the take whose words are all right. If neither
    is, respell the word or use other `--seeds`.
-6. **Pictures.** `bake.sh PROJECT intro.mp4 verdict.mp4` for the cut-outs, `node shot.mjs URL OUT.png` for real pages, and
+6. **Pictures.** `bake.sh PROJECT intro.mp4` for the cut-outs, with `verdict.mp4` added only if step 4 made one, `node shot.mjs URL OUT.png` for real pages, and
    the tool's own logo. A real screen recording of the tool beats a drawn card: ask the owner for one when the tool has a screen.
 7. **Scenes.** Adapt `reel.py`, then `~/.venvs/media/bin/python S/scripts/build.py PROJECT`.
 8. **Look before rendering.** With `HF=~/.claude/skills/ghost-editor/scripts/hf.sh`, from `PROJECT/edit`: `$HF lint .` must

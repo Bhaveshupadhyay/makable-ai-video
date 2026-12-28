@@ -199,7 +199,7 @@ YouTube's numbers come a day or two after posting, and Instagram's within two da
 
 ## Tech Reels, in this repo only: `/tech-videos`
 
-`.claude/skills/tech-videos/` makes the owner's Hinglish Reels about AI tools: two avatar clips from the Gemini website, a cloned voice, and animated cards timed to the spoken words. It isn't part of the plugin. It's set up for one person's account and Mac, with the ghost-editor skill for rendering, a voice sample in `~/.config/makable-shorts/me/`, and Python environments in `~/.venvs/`. The cloned voice is VoxCPM2 on a free Colab GPU, from a notebook the skill writes for each Reel. Its `SKILL.md` has the steps, and `lessons.md` has what earlier Reels taught.
+`.claude/skills/tech-videos/` makes the owner's Hinglish Reels about AI tools: one or two avatar clips from the Gemini website, a cloned voice, and animated cards timed to the spoken words. It isn't part of the plugin. It's set up for one person's account and Mac, with the ghost-editor skill for rendering, a voice sample in `~/.config/makable-shorts/me/`, and Python environments in `~/.venvs/`. The cloned voice is VoxCPM2 on a free Colab GPU, from a notebook the skill writes for each Reel. Its `SKILL.md` has the steps, and `lessons.md` has what earlier Reels taught.
 
 ## How it's built: stages that share a folder
 

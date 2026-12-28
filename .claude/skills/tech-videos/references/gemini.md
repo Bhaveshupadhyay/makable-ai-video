@@ -1,7 +1,7 @@
-# The two avatar clips, on gemini.google.com
+# The avatar clips, on gemini.google.com
 
 Uses the owner's Chrome through the Claude extension (load the `anthropic-skills:chrome-browser` skill first) and their
-Google AI Pro plan: 500 video seconds a month, 10 s a clip, about 3 minutes to make. Two good clips a Reel is 20 s.
+Google AI Pro plan: 500 video seconds a month, 10 s a clip, about 3 minutes to make. A one-tool Reel has two clips (20 s), a list of repos one.
 
 1. New chat → tools menu (+) → **Create video** (sometimes under **More tools**). Take a screenshot after each menu
    opens and before clicking in it: a click sent too early opens a sample prompt instead.
