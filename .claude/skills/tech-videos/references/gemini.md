@@ -6,16 +6,22 @@ Google AI Pro plan: 500 video seconds a month, 10 s a clip, about 3 minutes to m
 1. New chat → tools menu (+) → **Create video** (sometimes under **More tools**). Take a screenshot after each menu
    opens and before clicking in it: a click sent too early opens a sample prompt instead.
 2. Type `@`, choose the avatar. Choose **Portrait 9:16**.
+   First attach the look, `~/.config/makable-shorts/me/tech-look.png` (a frame with the right shirt, print and room; upload it to the
+   hidden file input with `file_upload`, not through the menu). Without it Gemini invents a new background each time.
 3. Paste the prompt, take a screenshot, then click send at its place in that screenshot. The page moves when the prompt grows.
 4. Wait, then download the clip and move it into the project.
 
 ## Prompt that works
 
 > Create a 10-second vertical video of my avatar talking straight to the camera like an excited Indian tech creator filming
-> an Instagram Reel. One continuous shot, no cuts. FRAMING: chest-up at eye level, face centered in the upper half,
+> an Instagram Reel. One continuous shot, no cuts. BACKGROUND: exactly the same
+> room as in the attached picture: a dark, blurred wall with a blue glowing lamp on the left and a warm orange lamp on the right, same
+> positions, same lighting. It never changes. FRAMING: chest-up at eye level, face centered in the upper half,
 > locked-off camera, no zoom. PERFORMANCE: starts speaking immediately in the first frame, high energy, fast and
 > conversational, eyebrows raised, leaning in slightly, natural hand gestures at chest height that match the words, hands
-> never covering the mouth. LANGUAGE: natural spoken Hinglish, Hindi mixed with English words, native Indian accent, numbers
+> never covering the mouth. CLOTHES: a plain black crew-neck t-shirt, not camouflage, no pattern. Printed in white high on the
+> chest, just below the collar: a small Instagram camera logo and beside it, on one line, the text "@shipwithbhavesh". The print stays
+> sharp and unchanged for the whole video, and the hands stay below it. LANGUAGE: natural spoken Hinglish, Hindi mixed with English words, native Indian accent, numbers
 > said in English. DIALOGUE, spoken exactly once, word for word: "…"
 
 For the verdict, use "honest and energetic, fast and conversational" as the performance. The first Reel's clips said

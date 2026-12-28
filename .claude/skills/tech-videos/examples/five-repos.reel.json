@@ -1,0 +1,185 @@
+{
+ "title": "Five free repos Reel",
+ "blocks": [
+  {
+   "id": "I",
+   "clip": "intro.mp4",
+   "end": 9.68,
+   "caption": "*Apple* jaisi / premium website / _free_ mein / banani hai / *Antigravity* mein / ye *five* / *GitHub* repos / _daalo_ / number *one* / *UI UX Pro Max* / ye saari websites / _isi ki madad_ se / bani hain",
+   "times": [
+    0.0,
+    0.4,
+    0.72,
+    0.98,
+    1.36,
+    1.66,
+    1.82,
+    2.16,
+    2.5,
+    3.26,
+    3.42,
+    3.58,
+    3.76,
+    4.1,
+    4.54,
+    5.2,
+    5.36,
+    5.84,
+    6.22,
+    6.64,
+    6.9,
+    7.46,
+    7.68,
+    7.94,
+    8.28,
+    8.7,
+    8.84,
+    9.06,
+    9.22,
+    9.44
+   ]
+  },
+  {
+   "id": "L2",
+   "say": "Number two, Awesome Design M D: it gives you ready-made design files, Apple, Nike और Tesla के style में!",
+   "caption": "number *two* / *Awesome Design MD* / it gives you / ready-made / _design files_ / *Apple* *Nike* / aur *Tesla* / ke style mein",
+   "take": "voice/L2-vox33.wav",
+   "times": [
+    0.0,
+    0.68,
+    1.12,
+    1.52,
+    1.86,
+    2.34,
+    2.84,
+    3.06,
+    3.18,
+    3.58,
+    3.86,
+    4.28,
+    5.06,
+    5.64,
+    5.72,
+    6.04,
+    6.28,
+    6.48
+   ]
+  },
+  {
+   "id": "L3",
+   "say": "Number three, React Bits: two hundred plus free animations, बस copy paste करो!",
+   "caption": "number *three* / *React Bits* / *200 plus* / _free_ animations / bas *copy paste* karo",
+   "take": "voice/L3-vox33.wav",
+   "times": [
+    0.0,
+    0.64,
+    1.14,
+    1.48,
+    2.02,
+    2.44,
+    2.74,
+    2.98,
+    3.64,
+    3.86,
+    4.18,
+    4.48
+   ]
+  },
+  {
+   "id": "L4",
+   "say": "Number four, G-Sap Skills: it teaches your A I to build smooth scroll animations!",
+   "caption": "number *four* / *GSAP Skills* / it teaches your *AI* / to build / _smooth scroll_ / animations",
+   "take": "voice/L4-vox33.wav",
+   "times": [
+    0.0,
+    0.68,
+    1.4,
+    1.8,
+    2.26,
+    2.34,
+    2.62,
+    2.84,
+    3.14,
+    3.32,
+    3.52,
+    3.78,
+    4.04
+   ]
+  },
+  {
+   "id": "L5",
+   "say": "And the last one, Impeccable: it catches the design mistakes in your website!",
+   "caption": "and the *last one* / *Impeccable* / it catches the / _design mistakes_ / in your website",
+   "take": "voice/L5-vox33.wav",
+   "times": [
+    0.0,
+    0.62,
+    0.74,
+    0.96,
+    1.36,
+    2.24,
+    2.32,
+    2.6,
+    2.8,
+    3.1,
+    3.48,
+    3.72,
+    3.84
+   ]
+  },
+  {
+   "id": "T",
+   "say": "The free plan has a weekly limit, तो छोटी website से start करो!",
+   "caption": "the *free plan* has / a _weekly limit_ / to *chhoti* website / se start karo",
+   "take": "voice/T-vox33.wav",
+   "times": [
+    0.0,
+    0.52,
+    0.72,
+    0.98,
+    1.18,
+    1.3,
+    1.54,
+    2.06,
+    2.3,
+    2.6,
+    2.88,
+    3.18,
+    3.4
+   ]
+  },
+  {
+   "id": "E1",
+   "say": "Just comment repo, और मैं सारे links D M कर दूँगा!",
+   "caption": "just comment / *repo* / aur main / saare *links* / _DM_ kar dunga",
+   "take": "voice/E1-vox33.wav",
+   "times": [
+    0.0,
+    0.46,
+    0.7,
+    1.04,
+    1.58,
+    1.8,
+    1.98,
+    2.18,
+    2.38,
+    2.68
+   ]
+  },
+  {
+   "id": "E2",
+   "say": "और हाँ, page को follow कर लेना!",
+   "caption": "aur haan / page ko / *follow* kar lena",
+   "take": "voice/E2-vox33.wav",
+   "times": [
+    0.0,
+    0.64,
+    0.92,
+    1.24,
+    1.38,
+    1.62,
+    1.82
+   ]
+  }
+ ]
+}

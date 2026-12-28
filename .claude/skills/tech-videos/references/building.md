@@ -7,9 +7,10 @@
 - A Gemini clip: `{"id": "I", "clip": "intro.mp4", "end": 9.72, "caption": …, "times": […]}`. `end` is just after the last word.
 - A cloned line: `{"id": "L1", "say": …, "caption": …}`; `pick.py` adds `take` and `times`.
 
-`say` is what the voice engine reads: **everything in Devanagari, English words and numbers spelled as they sound**
-(सेवेंटी एट, थ्री स्टेप्स, ए आई, ओमनी रूट, डी एम). Digits and Latin letters come out wrong.
-If Whisper hears a name wrong in both takes, respell it: Groq only worked as ग्रॉक, with a comma before it. Commas make short pauses.
+`say` is what the voice engine reads. For the VoxCPM2 clone, write **English words in English letters, Hindi words in Devanagari, numbers as
+English words, and spelled-out letters apart**: "Number two, Awesome Design M D: … Apple, Nike और Tesla के style में!", "A I", "D M", "G-Sap".
+The fallback `speak.py` needs everything in Devanagari instead (सेवेंटी एट, ए आई, डी एम). If Whisper hears a name wrong in both takes,
+respell it. Commas make short pauses.
 
 `caption` is romanised Hinglish: groups of 1-4 words split by `/`, `*blue*`, `_blue italic serif_`, digits for numbers
 (`*78*`). It needs one word per spoken word, so "seventy-eight" is one. `pick.py` prints both side by side;
@@ -39,4 +40,11 @@ The look is in `assets/style.css`; put a Reel's own rules in its `extra.css`.
 - A loud sound on a spoken word hides it. Keep sounds that land on speech at -18 dB or lower.
 - `hyperframes remove-background` is far too slow here; `cutout.swift` uses macOS's own person detection.
 - Free lists change. Only show a company's logo as free if the tool lists it as free today.
-- One voice job at a time: this Mac has 8 GB of memory.
+- One heavy job at a time: this Mac has 8 GB of memory.
+
+## Showing the t-shirt's print
+
+The print sits at y 900-970 of the 1280 clip, below the normal split layout, so it would never be seen. Bake with `TALL=1280` and copy the
+"smaller avatar" lines from `S/examples/five-repos.extra.css` (avatar at 0.875, captions at 836, window 376-821). Check it in a snapshot.
+
+Don't name a card `c1`, `c2`…: captions use those ids, and the card's animation then hides the caption.
