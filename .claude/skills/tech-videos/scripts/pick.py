@@ -28,7 +28,7 @@ def options():
 
 
 def words(b):
-    return re.sub(r"[*_/]", " ", b["caption"]).split()
+    return re.sub(r"[*_]", "", b["caption"]).replace("/", " ").split()
 
 
 def show_blocks(blocks):
@@ -39,6 +39,8 @@ def show_blocks(blocks):
 
 def source(b, seed):
     """The take or clip whose transcript to read, from the project's folder."""
+    if seed and b.get("clip"):
+        sys.exit(f"{b['id']} plays its own clip, so it has no takes: leave out the seed")
     if seed:
         return Path("voice") / f"{b['id']}-{seed}.wav"
     return Path(b.get("clip") or sys.exit("Name the seed of the take"))
@@ -46,11 +48,12 @@ def source(b, seed):
 
 def joined(heard, merge, split):
     """The heard words as [[start, word]], after --merge and --split."""
+    if 0 in merge:
+        sys.exit("--merge 0: the first word has none before it to join")
     out = []
     for i, w in enumerate(heard):
         if i in merge:
-            if out:
-                out[-1][1] += w["word"].strip()
+            out[-1][1] += w["word"].strip()
             continue
         out.append([round(w["start"], 2), w["word"].strip()])
         if i in split:

@@ -259,6 +259,9 @@ exec(compile((R / "reel.py").read_text(), str(R / "reel.py"), "exec"), globals()
 
 
 def check_scenes():
+    backward = [x[0] for x in SC if x[3] <= x[2]]
+    if backward:
+        sys.exit(f"Scenes must end after they start: {backward}")
     ends_at = [("the start", 0)] + [(x[0], x[3]) for x in SC]
     starts = [x[2] for x in SC] + [END]
     gaps = [
@@ -276,8 +279,9 @@ def styled(group):
     """The words of one caption group with their class: [(word, class)]."""
     out, hold = [], ""
     for w in group.split():
-        out.append((w.strip("*_"), MARKS.get(w[0]) or hold))
-        if w[1:][-1:] in MARKS:  # the closing mark
+        closes = re.search(r"[*_]\W*$", w[1:])  # punctuation can follow the closing mark: *free*,
+        out.append((re.sub(r"^[*_]+|[*_]+(?=\W*$)", "", w), MARKS.get(w[0]) or hold))
+        if closes:
             hold = ""
         elif w[0] in MARKS:
             hold = MARKS[w[0]]
