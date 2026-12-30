@@ -60,11 +60,14 @@ def say(text, seed):
     with urllib.request.urlopen(urllib.request.Request(URL + "/v1/audio/speech", body, {"Content-Type": "application/json"}), timeout=900) as r:
         return r.read()
 
-subprocess.run("rm -rf /content/voice /content/voice.zip", shell=True); os.makedirs("/content/voice")
+# Takes already spoken are kept, so running this cell again after INCOMPLETE speaks only the ones that failed.
+subprocess.run("rm -f /content/voice.zip", shell=True); os.makedirs("/content/voice", exist_ok=True)
+todo = [(n, t, s) for s in JOB["seeds"] for n, t in JOB["say"].items() if not os.path.exists(f"/content/voice/{n}-{s}.wav")]
+print(len(todo), "takes to speak")
 subprocess.run("pkill -f audiocpp_server", shell=True)  # one left by an earlier run of this cell
 proc, ready, failed = None, False, []
 try:
-    for cpu_layers in (2, 4, 8):  # experts kept on the CPU: more if the T4 runs out of memory
+    for cpu_layers in (2, 4, 8) if todo else ():  # experts kept on the CPU: more if the T4 runs out of memory
         if proc: proc.kill(); proc.wait()
         proc = start(cpu_layers)
         for _ in range(120):
@@ -73,17 +76,16 @@ try:
             except Exception: time.sleep(2)
         if ready: print("server up with", cpu_layers, "CPU expert layers"); break
         print(open("/content/server.log").read()[-2000:])
-    assert ready, "the server didn't start: see /content/server.log"
-    for seed in JOB["seeds"]:
-        for name, text in JOB["say"].items():
-            t = time.time()
-            try:
-                audio = say(text, seed)  # the file is written only once the take is whole
-                assert audio, "empty reply"
-                open(f"/content/voice/{name}-{seed}.wav", "wb").write(audio); print(name, seed, f"{time.time() - t:.0f}s", flush=True)
-            except Exception as e:
-                failed.append(f"{name}-{seed}")
-                print(name, seed, "FAILED", e, open("/content/server.log").read()[-1500:], flush=True)
+    assert ready or not todo, "the server didn't start: see /content/server.log"
+    for name, text, seed in todo:
+        t = time.time()
+        try:
+            audio = say(text, seed)  # the file is written only once the take is whole
+            assert audio, "empty reply"
+            open(f"/content/voice/{name}-{seed}.wav", "wb").write(audio); print(name, seed, f"{time.time() - t:.0f}s", flush=True)
+        except Exception as e:
+            failed.append(f"{name}-{seed}")
+            print(name, seed, "FAILED", e, open("/content/server.log").read()[-1500:], flush=True)
 finally:
     if proc: proc.kill(); proc.wait()
 takes = glob.glob("/content/voice/*.wav")

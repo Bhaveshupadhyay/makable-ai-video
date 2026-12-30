@@ -33,10 +33,9 @@ must be able to tell why the voice laughed or got annoyed. Never add one at rand
 3. Put the sample in the Files panel's "Upload to session storage" input with `file_upload`, then run cell 2 and wait for `SPOKEN`.
    About 70 s for the first take, then 20-50 s each. It downloads `voice.zip`: unzip it into `PROJECT/voice/`.
    If it ends with `INCOMPLETE` instead, it still downloads the takes that worked and names the ones that failed (`<id>-<seed>`).
-   Unzip that `voice.zip` into `PROJECT/voice/` first (cell 2 clears the session's takes when it runs again), then run
-   `drama3.py PROJECT <failed ids> --seeds <their seeds>` for a new notebook, open it in the same Colab session, run cell 1
-   (quick now: audio.cpp and the model are already there) and cell 2, and unzip its `voice.zip` into `PROJECT/voice/` too. Retry
-   once; a take that fails twice is reported to the owner with the server log the cell printed. Either way, go on to step 4.
+   Keep that `voice.zip`, then run cell 2 again: it keeps the takes it has, speaks only the failed ones and downloads a full
+   `voice.zip`: unzip that one into `PROJECT/voice/`. Retry once; a take that fails twice is reported to the owner with the server log the cell
+   printed, and the takes that worked are used. Either way, go on to step 4.
 4. Run cell 3 (deletes the voice, stops the computer). Then `hear.sh` and `pick.py` as for any take. Whisper checks the words, not the
    feeling: say so when handing over, and let the owner judge the emotions by ear.
 
