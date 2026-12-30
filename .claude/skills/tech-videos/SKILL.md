@@ -1,6 +1,6 @@
 ---
 name: tech-videos
-description: Makes a tech/AI Reel in the owner's own style, a 35-50 s vertical video that shows how to use an AI tool or automate something, in Hinglish. The Gemini avatar says the hook and the honest verdict, a VoxCPM2 clone of the same voice narrates the middle over animated cards and screen recordings, and it ends with "comment a word and I'll DM you the guide, and follow". Use when the user asks to create or plan a tech video or tech Reel, asks for its script, hook or ideas, shares a tech Reel's numbers or feedback, asks for an AI-tool or automation video, a Reel about a GitHub repo, or shares a tech creator's Reel to remake. Not for product demos (make-video) or animated stories (make-animation).
+description: Makes a tech/AI Reel in the owner's own style, a 35-50 s vertical video that shows how to use an AI tool or automate something, in Hinglish. The Gemini avatar says the hook and the honest verdict, a Drama 3 clone of the same voice, with emotion tags, narrates the middle over animated cards and screen recordings, and it ends with "comment a word and I'll DM you the guide, and follow". Use when the user asks to create or plan a tech video or tech Reel, asks for its script, hook or ideas, shares a tech Reel's numbers or feedback, asks for an AI-tool or automation video, a Reel about a GitHub repo, or shares a tech creator's Reel to remake. Not for product demos (make-video) or animated stories (make-animation).
 argument-hint: "[tool or topic, GitHub link, or a Reel file to model it on]"
 ---
 
@@ -28,9 +28,10 @@ When the owner gives feedback or a Reel's numbers, add them to that file, not to
   limit, connect, save, short, add, send, companies, steps, automatic, guide.
 - **Numbers are spoken in English**: "seventy-eight", "three steps". Never "अठहत्तर" or "तीन". This covers the Gemini clips too.
 - **No background music.** Sound effects on the visible actions stay. `reel.json` has no `music` key unless they ask.
-- **Voice: the VoxCPM2 clone** on free Colab (chosen 2026-12-28 for its steady pitch), always with its sample's words and no written
-  emotion direction. Not Google's cloning (turned down 2026-12-27), not ElevenLabs. No lip-sync. `speak.py`, the older VoiceBox clone on this
-  Mac, is only a fallback, and only if the owner agrees: they found it flat.
+- **Voice: the Fish Audio Drama 3 clone** on free Colab (chosen 2026-12-29), with emotion tags placed by the rules in
+  `references/voice.md`, never at random. VoxCPM2 (`colab.py`) is the fallback, with no tags. Not Google's cloning (turned down 2026-12-27),
+  not ElevenLabs. No lip-sync. `speak.py`, the older VoiceBox clone on this Mac, is only a fallback, and only if the owner agrees: they
+  found it flat.
 - **Two formats.** *One tool*: the shape below, with its hook and ending. *List of repos* (approved 2026-12-28, first used in `RUN/tech-reel-02/`):
   a ~4 s hook with the result and what to do, one line per repo, one honest limit, then "comment repo" and follow, ~30 s in all; no
   "भाई" opening and no verdict clip.
@@ -68,8 +69,9 @@ When the owner gives feedback or a Reel's numbers, add them to that file, not to
    Run `hear.sh` on each: every word must be right, or make it again. Then **take Gemini's logo off every clip**:
    `node S/scripts/clean.mjs PROJECT/intro.mp4`, about 2 minutes each, in the background. Do it before step 6, and look at the
    bottom right corner of a few frames afterwards.
-5. **Cloned lines.** `python3 S/scripts/colab.py PROJECT` writes `PROJECT/voice.ipynb`, with two takes a line. Run it on a free Colab GPU
-   with the voice sample: `S/references/voice.md`. About 6 minutes of setup, then 5-16 s a take. Then `hear.sh PROJECT/voice/*.wav`
+5. **Cloned lines.** Tag the `say` lines (rules in `S/references/voice.md`), then `python3 S/scripts/drama3.py PROJECT` writes
+   `PROJECT/voice.ipynb`, with two takes a line. Run it on a free Colab GPU with the voice sample: `S/references/voice.md`. About
+   5 minutes of setup, then 20-50 s a take. Then `hear.sh PROJECT/voice/*.wav`
    (`SPOKEN=en hear.sh …` for a line all in English), and `pick.py PROJECT L1 7` for the take whose words are all right. If neither
    is, respell the word or use other `--seeds`.
 6. **Pictures.** `bake.sh PROJECT intro.mp4` for the cut-outs, with `verdict.mp4` added only if step 4 made one, `node shot.mjs URL OUT.png` for real pages, and
