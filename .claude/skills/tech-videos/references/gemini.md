@@ -35,6 +35,12 @@ Claude, one short syllable that rhymes with 'broad' and 'fraud'. It is never 'cl
 `~/.venvs/media/bin/python S/scripts/vowel.py CLIP,start,end` around the word. Right: the second number stays around
 900-1100 in the middle. Wrong: it starts near 1300-1500 and slides down.
 
+## "Gemini" is "jeh-muh-nai"
+
+The owner turned down "Gemi-nee" (2026-12-28). Write **जेमिनाई** in the dialogue and add: "PRONUNCIATION: the name जेमिनाई is said JEH-muh-nai;
+its last syllable rhymes with 'eye' and 'sky'. It is never 'Gemi-nee'." Also ask for "my avatar's own natural voice, a warm, low, relaxed
+male chest voice, not high-pitched": "shocked, like breaking news" raised it from about 145 Hz to 157, and the owner heard a different voice.
+
 If Gemini says "I seem to be encountering an error", use its **Try again** once or twice. That isn't a refusal.
 
 ## What it refuses
