@@ -15,8 +15,9 @@ must be able to tell why the voice laughed or got annoyed. Never add one at rand
   such as paying for something free, never at the viewer or a person.
 - **Keep names and numbers clear.** No tag on "Number one, detailed geometry" or a tool's name. Put it on the payoff after the colon:
   `Number one, detailed geometry: [surprised] डिब्बे गए, असली auto आया।`
-- **Leave about half the lines plain**, so the tagged ones stand out. Never the same tag on two lines in a row. One tag a line,
-  two only when the line turns (`[sighs] तीन घंटे waste किए, [surprised] और ये दस second में हो गया!`).
+- **Leave about half the lines plain**, so the tagged ones stand out. Never the same tag on two lines in a row. One tag a line, and
+  a short line never takes two. Only a longer line that turns can take a second one
+  (`[sighs] Three hours waste किए thumbnail बनाने में, [surprised] और ये ten seconds में हो गया!`).
 - **The biggest feeling goes on the biggest moment**: the final reveal before the ending, not the first step.
 - **The ending ask stays warm and plain**: no `[angry]`, `[sighs]` or `[whispering]` on "comment करो" or "follow कर लेना".
 - **Tags are English words in brackets** in `say` only. Never in `caption`: pick.py counts caption words against what Whisper heard,
