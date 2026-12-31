@@ -27,9 +27,9 @@ that work in Shorts. Pick the one that fits the video's payoff, not the one that
    `/make-animation`'s story.md has the rest of its first 10 seconds.
 6. **In a story, name no character in the opening.** A new viewer doesn't know who "Golu" is, and wonders about the
    name instead of the story. Say who they are: "teen dost ek chai wale ko barbaad kar rahe the", not "teen dost
-   Golu ko barbaad kar rahe the". Give a name only after the hook, when the story needs one, and say who it is the
-   first time ("unmein se ek, Golu, …"). Names every viewer already knows are fine: Hanuman, a famous person, a
-   product.
+   Golu ko barbaad kar rahe the". Give a name only after the whole hook (in a devotional Short, all of its
+   `hook_scenes`), when the story needs one, and say who it is the first time ("unmein se ek, Golu, …"). Names every
+   viewer already knows are fine: Hanuman, a famous person, a product.
 7. **Write three versions as three different kinds**, in the script's `hooks` (`H1`, `H2`, `H3`), with the one
    the video opens with in `hook`, and each one's kind in `hook_kinds`, by the name in brackets in its heading
    below: `"hook_kinds": {"H1": "climax first", "H2": "did you know", "H3": "contrarian"}`. metadata.json keeps

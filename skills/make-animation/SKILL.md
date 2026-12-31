@@ -130,8 +130,10 @@ Write `script.json` as [references/script.md](references/script.md) says, with t
   [references/sounds.md](references/sounds.md) says. Read the library's `sounds.json` first: use only its names;
 - three versions of the opening line in `hooks` (`H1`, `H2`, `H3`), the one used in `hook`, and each one's kind in
   `hook_kinds`: three different kinds of hook from `/make-video`'s
-  [hooks.md](../make-video/references/hooks.md). Say which kind each is when you show the script. None of them
-  names an invented character: say who they are ("ek chai wala"), and give the name after the hook;
+  [hooks.md](../make-video/references/hooks.md). Say which kind each is when you show the script. None of
+  the three names a character a new viewer wouldn't know, invented or from a scripture, and nor does any other shot
+  of a devotional hook (all of its `hook_scenes`): say who they are ("ek chai wala"). Give the name after the hook,
+  and say who it is the first time;
 - the `title`, never a bare hashtag (`#shorts`, `#bts`): the question or the promise, in words people search
   for, then a few hashtags if the lessons say so.
 
